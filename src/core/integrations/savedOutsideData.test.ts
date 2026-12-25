@@ -18,6 +18,7 @@ import { fencedAnswer, fencedSpans, GOOGLE_DATA_FENCE } from "@shared/outsideDat
 import { outsideDataDeletedNote } from "@shared/savedOutsideData";
 import { frameServedInput } from "@shared/servedFrame";
 import { X_CONTENT, X_DATA_FENCE, X_DATA_KEPT_DAYS } from "@shared/x";
+import { Type } from "typebox";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   type GoogleStandIn,
@@ -1312,7 +1313,14 @@ describe("words from outside in saved conversations", () => {
         // Longer than a tool answer goes whole, as a saved report's page can be.
         const long = `${printed}${"The invoice table goes on. ".repeat(2_000)}`;
         const [tool] = serveAnswerFiles(
-          [{ name: "tasks", description: "", parameters: {}, run: async () => ({ text: long }) }],
+          [
+            {
+              name: "tasks",
+              description: "",
+              parameters: Type.Object({}),
+              run: async () => ({ text: long }),
+            },
+          ],
           temp,
         );
         await tool?.run({});
