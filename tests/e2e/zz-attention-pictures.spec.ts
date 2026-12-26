@@ -11,7 +11,7 @@ import { scratchDir } from "../helpers/scratchDirs";
 import { launchApp } from "./launch";
 import { resizeWindow } from "./layout";
 import { regionShot } from "./pictures";
-import { openRecord, recordCard } from "./rails";
+import { expandDock, openGroup, openRecord, recordCard } from "./rails";
 
 /** Throwaway: photographs the task record's attention line in four languages. */
 const TAGS = ["en", "de", "ja", "ar"];
@@ -41,13 +41,15 @@ for (const tag of TAGS)
       status: "queued",
     });
     seedTask(tasks, {
-      id: "mend-sails",
-      title: "Mend the sails",
-      intent: { goal: "Mend them before the voyage.", userWords: "Mend the sails." },
-      status: "interrupted",
+      id: "rig-mast",
+      title: "Rig the mast",
+      intent: { goal: "Rig it once the harbour is charted.", userWords: "Rig the mast." },
+      startPolicy: "on-request",
+      blockedBy: ["chart-harbour"],
+      status: "queued",
     });
     const keys = Object.fromEntries(
-      ["count-stores", "chart-harbour", "mend-sails"].map((id) => [id, tasks.get(id)?.key ?? id]),
+      ["count-stores", "chart-harbour", "rig-mast"].map((id) => [id, tasks.get(id)?.key ?? id]),
     );
     db.close();
     setCurrentLanguage(tag);
@@ -57,8 +59,19 @@ for (const tag of TAGS)
     try {
       await resizeWindow(app, page, { width: 1280, height: 800 });
       await expect(page.locator("html")).toHaveAttribute("lang", tag);
+      await expandDock(page, "now");
+      for (const group of ["backlog", "landed"] as const)
+        await openGroup(page, group).catch(() => {});
       for (const [id, key] of Object.entries(keys)) {
-        await openRecord(page, key, id);
+        const opened = await openRecord(page, key, id).then(
+          () => true,
+          async (error) => {
+            words.push(`${id}: not opened: ${String(error).slice(0, 300)}`);
+            await page.screenshot({ path: join(out, `${tag}-${id}-window.png`) });
+            return false;
+          },
+        );
+        if (!opened) continue;
         await page.waitForTimeout(800);
         words.push(`${id}: ${(await recordCard(page).innerText()).replace(/\s+/g, " ").slice(0, 400)}`);
         await regionShot(recordCard(page), join(out, `${tag}-${id}.png`));
