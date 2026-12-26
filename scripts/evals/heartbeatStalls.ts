@@ -10,6 +10,7 @@ import { liveGate } from "../../src/core/tasks/taskHolds.ts";
 import { EMPTY_BATCH_RECORD } from "../../src/shared/batches.ts";
 import { onStage } from "../../src/shared/cards.ts";
 import { HEARTBEAT_RULE_ID } from "../../src/shared/heartbeat.ts";
+import type { LoadRun } from "../../src/shared/load.ts";
 import type { QuotaSnapshotView } from "../../src/shared/quota.ts";
 import { CLAUDE_PROVIDER_ID } from "../../src/shared/providers.ts";
 import { drewNumberLikeId, volatile } from "./firstmateSignOff.ts";
@@ -56,20 +57,52 @@ const usageView = (stall: StallCase, at: number) => ({
   })),
 });
 
-/** What work could run on at the beat: the plans the case froze, on one computer with a free line. */
-const capacityOf = (stall: StallCase, at: number): WorkCapacityHost => ({
-  plans: () => {
-    const { providers, ...view } = usageView(stall, at);
-    const allowance = {
-      ...view,
-      providers: providers.map((provider) => ({
+/** A case with no usage reading of its own holds the plans its quota line names. */
+const plansOf = (stall: StallCase, at: number) =>
+  stall.usage
+    ? usageView(stall, at).providers.map((provider) => ({
         ...provider,
         windows: provider.windows.map(({ resetsAt, ...window }) => ({ ...window, resetsAtMs: Date.parse(resetsAt) })),
-      })),
+      }))
+    : [...stall.quota.matchAll(/(\w+)\/(\w+) (\d+)%/g)].map(([, provider, accountLabel, left]) => ({
+        provider,
+        accountLabel,
+        status: "ok",
+        windows: [{ id: "weekly", label: "weekly", percentRemaining: Number(left) }],
+        credits: { state: "off" },
+      }));
+
+/** What work could run on at the beat: the plans and the computers the case froze. */
+const capacityOf = (stall: StallCase, ids: Record<string, string>, at: number): WorkCapacityHost => ({
+  plans: () => {
+    const allowance = {
+      generatedAt: new Date(at).toISOString(),
+      providers: plansOf(stall, at),
     } as unknown as QuotaSnapshotView;
     return [{ allowance, limitRefused: [], readerless: [] }];
   },
-  computers: () => [{ id: null, name: "Harbor Mac", inReach: true, takesNewWork: true, runs: [] }],
+  computers: () =>
+    (stall.computers ?? [{ name: "Harbor Mac" }]).map(({ name, running = 0, line }, index) => {
+      const run = (id: string, taskId: string, state: LoadRun["state"], ahead: number): LoadRun => ({
+        id: `${name}-${id}`,
+        taskId,
+        demand: { cpu: 3, memoryBytes: 6 * 1024 ** 3 },
+        state,
+        ahead,
+        ...(state === "waiting" ? { ageMs: line!.waited * MINUTE } : {}),
+      });
+      return {
+        id: index === 0 ? null : name,
+        name,
+        inReach: true,
+        takesNewWork: true,
+        runs: [
+          ...Array.from({ length: running }, (_, n) => run(`running-${n}`, `other-${n}`, "running", 0)),
+          ...Array.from({ length: line?.others ?? 0 }, (_, n) => run(`other-${n}`, `waiting-${n}`, "waiting", n)),
+          ...(line ? [run("own", ids[line.task]!, "waiting", line.others)] : []),
+        ],
+      };
+    }),
 });
 
 async function serveStall(
@@ -220,7 +253,7 @@ async function serveStall(
       }),
       heartbeat: (at, line) =>
         heartbeatBeat(
-          { ...host, ending: supervisor.askEnding, waits: supervisor.waits, capacity: capacityOf(stall, beatAt) },
+          { ...host, ending: supervisor.askEnding, waits: supervisor.waits, capacity: capacityOf(stall, ids, beatAt) },
           at,
           line,
         ),

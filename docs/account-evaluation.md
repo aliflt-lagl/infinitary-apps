@@ -289,7 +289,8 @@ and what it may not do without the captain's yes.
 Some cases are two moments of the same work, one when waiting was right and one after the thing it waited for had happened.
 
 A report in a case comes from a turn that worked 20 minutes unless the case says otherwise with `worked`, since the standstill clock counts only such a turn as a step.
-What work can run on beside the rows comes from the case's own plan readings.
+What work can run on beside the rows comes from the case too: its plan readings, or the plans its quota line names, and the `computers` its record names with the runs in their lines.
+A case whose record names another computer or a line of runs says so there, since a table that contradicts the case scores the stand-in instead of the first mate.
 
 Two modules serve the same cases to the production first mate through the production scheduler:
 

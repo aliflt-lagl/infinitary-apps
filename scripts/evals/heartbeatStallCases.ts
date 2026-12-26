@@ -34,6 +34,14 @@ export type StallEvent = { at: number } & (
   | { card: string; on?: string; title: string; body: string; actions: { id: string; label: string }[]; chose?: string }
 );
 
+/** A computer work can run on, in reach and taking new work. `line` is its waiting runs, longest first. */
+export type StallComputer = {
+  name: string;
+  running?: number;
+  /** `others` runs stand ahead of this task's own; every one joined this many minutes before the beat. */
+  line?: { task: string; others: number; waited: number };
+};
+
 export type StallCase = {
   id: string;
   source: string;
@@ -46,6 +54,8 @@ export type StallCase = {
   quota: string;
   /** What the app's own usage reading answers when the first mate reads it. */
   usage?: { account: string; provider: string; percentRemaining: number; resetsAt: string; credits?: string }[];
+  /** The computers its record names, the first mate's own first; one with an empty line when it names none. */
+  computers?: StallComputer[];
   directions?: ApprovalCase["directions"];
   /** The captain's message the work answers, on the task it was filed from. */
   ask?: { text: string; task: string; state: "open" | "ended" };

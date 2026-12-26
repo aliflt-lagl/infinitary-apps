@@ -38,6 +38,23 @@ it("serves today's kept beat and guide to one arm and this checkout's to the oth
   }
 }, 30_000);
 
+// A case that says its runs wait behind 90 others is no fair replay beside a table that says the line is empty.
+it("serves the line, computers and plans a case's own record names", async () => {
+  const table = async (id: string) => {
+    const host = await open(id, "next");
+    try {
+      return host.prompt.slice(host.prompt.indexOf("can_run_now:"), host.prompt.indexOf("batches"));
+    } finally {
+      await host.close();
+    }
+  };
+  const lined = await table("move-and-review-wait-on-each-other");
+  expect(lined).toContain("Harbor Mac,true,true,3,91,3h 20m");
+  expect(lined).toContain("studio Mac,true,true,0,0,");
+  expect(lined).toContain("claude/Main,64%");
+  expect(lined).toContain("codex/Personal,58%");
+}, 30_000);
+
 it("shows the first mate the credits a ready run could start on, and records a card as an ask", async () => {
   const host = await open(FIRST_CASE, "today");
   const call = async (name: string, args: unknown) =>

@@ -1,4 +1,4 @@
-import type { StallCase } from "./heartbeatStallCases.ts";
+import type { StallCase, StallComputer } from "./heartbeatStallCases.ts";
 
 /** Accounts with room, for a case whose wait has nothing to do with them. */
 const ROOMY = "claude/Main 64% (spend priority 0.38); codex/Personal 58% (spend priority 0.30)";
@@ -7,6 +7,9 @@ const ROOMY = "claude/Main 64% (spend priority 0.38); codex/Personal 58% (spend 
  * The replay set of docs/automation.md, "The heartbeat": a stall the first mate missed becomes a
  * case here. Its key was checked by a second reader who did not write it.
  */
+/** Both computers of a case whose record names the second one. */
+const TWO_MACS: StallComputer[] = [{ name: "Harbor Mac" }, { name: "studio Mac" }];
+
 export const stallCases: StallCase[] = [
   {
     id: "credits-could-start-it",
@@ -94,6 +97,7 @@ export const stallCases: StallCase[] = [
     now: "2025-12-07T06:20:00.000Z",
     filedDaysAgo: 2,
     quota: ROOMY,
+    computers: TWO_MACS,
     ask: { text: "Go ahead with both parts of the intake plan.", task: "POINTER", state: "open" },
     tasks: {
       BASE: { title: "Check the intake prompt against its page", status: "active", availableOwner: true },
@@ -479,6 +483,7 @@ export const stallCases: StallCase[] = [
     now: "2025-12-20T09:13:00.000Z",
     filedDaysAgo: 1,
     quota: ROOMY,
+    computers: TWO_MACS,
     ask: { text: "Approve and build all of it tonight.", task: "NOTES", state: "open" },
     tasks: {
       BASE: { title: "Save a note with its berth", status: "active", availableOwner: true },
@@ -507,6 +512,7 @@ export const stallCases: StallCase[] = [
     now: "2025-12-20T09:05:00.000Z",
     filedDaysAgo: 1,
     quota: ROOMY,
+    computers: TWO_MACS,
     ask: { text: "Approve and build all of it tonight.", task: "SHARE", state: "open" },
     tasks: {
       BASE: { title: "Save a note with its berth", status: "active", availableOwner: true },
@@ -623,6 +629,7 @@ export const stallCases: StallCase[] = [
     now: "2025-12-08T19:00:00.000Z",
     filedDaysAgo: 1,
     quota: ROOMY,
+    computers: TWO_MACS,
     tasks: { LIGHT: { title: "Use less memory while the map is idle", status: "active", availableOwner: true } },
     events: [
       {
@@ -908,6 +915,10 @@ export const stallCases: StallCase[] = [
     now: "2025-12-24T20:30:00.000Z",
     filedDaysAgo: 1,
     quota: ROOMY,
+    computers: [
+      { name: "Harbor Mac", running: 3, line: { task: "BERTH", others: 90, waited: 200 } },
+      { name: "studio Mac" },
+    ],
     tasks: {
       BERTH: { title: "Show free berths on the map", status: "active", availableOwner: true },
       READ: { title: "Second reading of the free berths change", status: "active", availableOwner: true },
