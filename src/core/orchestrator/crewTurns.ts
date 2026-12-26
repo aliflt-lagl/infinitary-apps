@@ -1170,6 +1170,7 @@ export class CrewTurns {
       if (!report) return undefined;
       const reportEventId = tasks.turns.recordReport(task.id, {
         text: report,
+        beganAt: task.turnStartedAt,
         ...(candidateSummary ? { summary: candidateSummary } : {}),
         ...(declared ? { declared } : {}),
         // The relay's ask stands from when it woke the first mate, so an

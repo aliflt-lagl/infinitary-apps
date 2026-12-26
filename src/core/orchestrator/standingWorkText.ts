@@ -41,6 +41,7 @@ const SAID = {
   refused: "the app, refusing its start",
   noEnd: "nothing it named",
   reviewUnstarted: "not started",
+  reviewCutOff: "on a computer out of reach",
   card: "the captain: a card is up or put aside",
   starts: "the app's queue of starts",
   batch: (project: string) => `the batch line of ${project}`,
@@ -165,6 +166,7 @@ export function standingWorkText(
           }
         : {}),
       ...(continuation?.until !== undefined ? { held_until: iso(continuation.until) } : {}),
+      ...(record.activity === "interrupted" ? { interrupted: true } : {}),
       ...(held.finishedNoCard ? { finished_with_no_card_up: true } : {}),
       ...(held.askedFirstmate ? { asked_you: true } : {}),
       ...(held.captainGateOwed ? { waits_for_the_captain_with_no_card_up: true } : {}),
@@ -173,7 +175,13 @@ export function standingWorkText(
         ? {
             review: {
               task: keyOrId(review),
-              state: review.status === "open" ? SAID.reviewUnstarted : "idle",
+              state:
+                review.status === "open"
+                  ? SAID.reviewUnstarted
+                  : host.waits.witnesses(review.id, now).outOfReach
+                    ? SAID.reviewCutOff
+                    : review.activity,
+              ...reasonOf(review),
             },
           }
         : {}),

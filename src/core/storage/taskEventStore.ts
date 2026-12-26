@@ -54,6 +54,9 @@ export type TaskEventKind =
   | "cap_reset"
   | "replied";
 
+/** The end of one of a task's turns, and whether it ended in a report. */
+export type TurnEnd = { id: number; at: number; report: boolean };
+
 export type TaskEvent = {
   id: number;
   /** Stable source identity; storage-local numeric ids may be remapped by import. */
@@ -1073,20 +1076,33 @@ export class TaskEventStore {
    * The ends of the task's turns after `since`, newest first, with the one before them, which
    * says when the oldest of them could have begun: read from the kind index alone.
    */
-  turnEndsSince(taskId: string, since: number): { at: number; report: boolean }[] {
+  turnEndsSince(taskId: string, since: number): TurnEnd[] {
     // i18n-exempt: SQL, never shown to a person
     const kinds = "'report', 'failed', 'interrupted', 'dispatched'";
     const index = indexedBy(this.db, "task_events_task_kind_at");
     const rows = prepared(
       this.db,
       // i18n-exempt: SQL, never shown to a person
-      `SELECT at, kind FROM task_events ${index} WHERE task_id = ? AND kind IN (${kinds}) AND at > ?
+      `SELECT id, at, kind FROM task_events ${index} WHERE task_id = ? AND kind IN (${kinds}) AND at > ?
        UNION ALL
-       SELECT MAX(at) AS at, 'before' AS kind FROM task_events ${index}
+       SELECT 0 AS id, MAX(at) AS at, 'before' AS kind FROM task_events ${index}
        WHERE task_id = ? AND kind IN (${kinds}) AND at <= ?
        ORDER BY at DESC`,
-    ).all(taskId, since, taskId, since) as { at: number | null; kind: string }[];
-    return rows.flatMap(({ at, kind }) => (at === null ? [] : [{ at, report: kind === "report" }]));
+    ).all(taskId, since, taskId, since) as { id: number; at: number | null; kind: string }[];
+    return rows.flatMap(({ id, at, kind }) =>
+      at === null ? [] : [{ id, at, report: kind === "report" }],
+    );
+  }
+
+  /** When the turn this report ended began, where the report says so. */
+  reportBeganAt(eventId: number): number | undefined {
+    const row = prepared(
+      this.db,
+      // i18n-exempt: SQL, never shown to a person
+      `SELECT CASE WHEN json_valid(data_json) THEN json_extract(data_json, '$.beganAt') END AS began
+       FROM task_events WHERE id = ?`,
+    ).get(eventId) as { began: unknown } | undefined;
+    return typeof row?.began === "number" ? row.began : undefined;
   }
 
   /** The captain's newest answer to a card of the task, one they gave in words included. */

@@ -32,8 +32,11 @@ interface StandingWorkFixture {
   /** Every row there is now, due or not. */
   read(): ReturnType<typeof standingInventory>;
   beat(): ReturnType<typeof heartbeatInventory>;
-  /** A crewmate's turn ends now with this report, its first request `minutes` before. */
-  worked(id: string, minutes: number, text?: string): void;
+  /**
+   * A crewmate's turn ends now with this report, its first request `minutes` before. Without
+   * `beganAt` it is a report kept before reports said when their turn began.
+   */
+  worked(id: string, minutes: number, text?: string, beganAt?: number): void;
   parked(
     id: string,
     title: string,
@@ -100,7 +103,7 @@ export function fixture(ladder: Partial<IdleLadderHost> = {}): StandingWorkFixtu
   const read = () => standingInventory(host, clock.now);
   const beat = () => heartbeatInventory(host, clock.now);
   // i18n-exempt: a test's words
-  const worked = (id: string, minutes: number, text = "Did the work.") => {
+  const worked = (id: string, minutes: number, text = "Did the work.", beganAt?: number) => {
     usage.record({
       taskId: id,
       model: { provider: "anthropic-claude", id: "served-model" },
@@ -108,7 +111,7 @@ export function fixture(ladder: Partial<IdleLadderHost> = {}): StandingWorkFixtu
       at: clock.now - minutes * 60_000,
     });
     tasks.turns.endIdle(id);
-    tasks.turns.recordReport(id, { text });
+    tasks.turns.recordReport(id, { text, ...(beganAt === undefined ? {} : { beganAt }) });
     tasks.turns.markIdle(id);
   };
   /** A part filed on request that the first mate recorded the captain's stop on. */

@@ -358,7 +358,11 @@ Its crew section is served only to a side-effect task (`when: {sideEffect: [true
 It declares the reader offers Reproduce first, for a bug, and Plan first, for an idea ("Reader offers"), each with Start now, Keep for later and Don't file, and Plan first with Welcome a pull request, which files nothing; its second crew section, served only to an unsafe data reader (`when: {reader: [true]}`), says when to propose each and what to write after a pick, such as a reply welcoming a pull request the project's own way after Welcome a pull request.
 Heartbeat starts off (`startsOff`) and is one switch for the whole app.
 It brings its heartbeat rule from `rules/heartbeat.json` and `rules/heartbeat.md` ("Rules a runbook brings"): while it serves, the host keeps the rule in Automation, and once it stops it removes it (`docs/automation.md`, "The heartbeat").
-Its first-mate guide holds every judgment about a beat: what to do with each changed or due cause, the one heartbeat card, and the Found line that ends each beat, with no tool call after the guide's read when no cause needs inspection.
+Its first-mate guide holds every judgment about a beat:
+what to do with each due row,
+the one heartbeat card,
+and the Found line that ends each beat,
+with no tool call after the guide's read when no row needs inspection.
 Self-improvement starts off (`startsOff`) and is one switch for the whole app; the app holds no fact about reviews, and every judgment sits in its guide and skills.
 It brings two rules ("Rules a runbook brings"): Plan Self-improvement (`rules/plan.json`, once, at once) and a weekly crew review (`rules/crew-review.json`, Mondays at 6:00 AM).
 Its first-mate guide holds the planning card,

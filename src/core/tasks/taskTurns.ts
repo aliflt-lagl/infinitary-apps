@@ -15,7 +15,7 @@ import { capWithOverflow, MESSAGE_EXCERPT_LIMIT } from "../overflow";
 import { formatServedLocalTime } from "../prompts/timeZone";
 import { conversationOf } from "../session/tokenFile";
 import { withoutOutsideWords } from "../storage/outsideDataScrub";
-import type { TaskEventActor } from "../storage/taskEventStore";
+import type { TaskEventActor, TurnEnd } from "../storage/taskEventStore";
 import type { AppUpdateWait, TaskActivity, TaskRecord } from "../storage/taskRecords";
 import type { TaskSession } from "../storage/taskSessionStore";
 import { promptDigest } from "./crewTranscript";
@@ -227,8 +227,13 @@ export class TaskTurns {
   }
 
   /** The ends of its turns after a moment, newest first, and the one before them. */
-  turnEndsSince(id: string, since: number): { at: number; report: boolean }[] {
+  turnEndsSince(id: string, since: number): TurnEnd[] {
     return this.writer.events.turnEndsSince(id, since);
+  }
+
+  /** When the turn a report ended began; undefined for a report kept before it said so. */
+  reportBeganAt(eventId: number): number | undefined {
+    return this.writer.events.reportBeganAt(eventId);
   }
 
   /** The captain's newest answer to one of its cards. */
@@ -395,6 +400,8 @@ export class TaskTurns {
       declared?: ReportDeclaration;
       /** When its relay woke the first mate, if before the turn ended (INF-3926's finding 2). */
       askedAt?: number;
+      /** When the turn it ends began: a client may record its requests only as the turn ends. */
+      beganAt?: number;
     },
   ): number {
     const at = this.writer.now();
@@ -455,6 +462,7 @@ export class TaskTurns {
         data: {
           ...(summary ? { summary } : {}),
           ...(input.usage ? { usage: input.usage } : {}),
+          ...(input.beganAt !== undefined ? { beganAt: input.beganAt } : {}),
           ...(wait ? { waitingOnCaptain: wait } : {}),
           ...(finished ? { finished: true } : {}),
           ...(input.declared?.needsFirstmate

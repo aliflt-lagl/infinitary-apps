@@ -87,15 +87,23 @@ export function lastRealStep({ tasks, usage }: StepHost, record: TaskRecord): Re
       .children(record.id)
       .filter((part) => TaskService.isClosed(part) && !TaskService.isDeliveryChild(part))
       .map((part): [StepName, number | null] => ["part closed", part.closedAt]),
+    // A review has no row of its own, so its steps are its builder's.
+    ...tasks.graph
+      .openChildren(record.id)
+      .filter(TaskService.isDeliveryChild)
+      .map((review): [StepName, number] => ["review", lastRealStep({ tasks, usage }, review).at]),
   ];
   for (const [what, at] of facts) take(what, at);
   const ends = tasks.turns.turnEndsSince(record.id, step.at);
   for (const [index, end] of ends.entries()) {
     if (end.at <= step.at) break;
     if (!end.report) continue;
-    // A turn's requests are recorded as they end, so its first one after the turn before it
-    // says when it was at work. With none kept, how long it worked is unknown, not a step.
-    const began = usage.firstReadingAt(record.id, ends[index + 1]?.at ?? record.createdAt, end.at);
+    // A report kept before reports said when their turn began has only its requests to tell:
+    // each is recorded as it ends, so the first after the turn before it. With none kept, how
+    // long the turn worked is unknown, not a step.
+    const began =
+      tasks.turns.reportBeganAt(end.id) ??
+      usage.firstReadingAt(record.id, ends[index + 1]?.at ?? record.createdAt, end.at);
     // i18n-exempt: served to the first mate in English
     if (began !== undefined && end.at - began >= WORKING_TURN_MS) take("working turn", end.at);
   }

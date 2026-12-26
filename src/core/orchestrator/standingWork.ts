@@ -172,11 +172,21 @@ class Follow {
     this.computers = host.capacity.computers();
   }
 
+  /** The row a task's own standing is listed on: a review is its builder's, which it moves. */
+  private rowOf(record: TaskRecord): End {
+    const builder =
+      TaskService.isDeliveryChild(record) && record.parentId
+        ? this.host.tasks.get(record.parentId)
+        : undefined;
+    const task = builder ?? record;
+    return { id: task.id, task };
+  }
+
   /** The ends of a task's waits. A wait already on the path is an end, so a loop is listed. */
   leads(record: TaskRecord, path: ReadonlySet<string> = new Set()): Leads {
     const known = this.known.get(record.id);
     if (known) return known;
-    if (path.has(record.id)) return { ends: [{ id: record.id, task: record }], moving: false };
+    if (path.has(record.id)) return { ends: [this.rowOf(record)], moving: false };
     const read = this.read(record, new Set([...path, record.id]));
     this.known.set(record.id, read);
     return read;
@@ -204,7 +214,7 @@ class Follow {
 
   private read(record: TaskRecord, path: ReadonlySet<string>): Leads {
     const { tasks, waits } = this.host;
-    const itself: End = { id: record.id, task: record };
+    const itself = this.rowOf(record);
     // The captain stopped it: what it waited for before that no longer moves it.
     if (record.status === "active" && !begun(tasks, record))
       return { ends: [itself], moving: false };
@@ -218,7 +228,9 @@ class Follow {
     const stuckInLine = lines.length > 0;
     const held = waits.witnesses(record.id, this.now);
     if (record.status === "active") {
-      if (!stuckInLine && (record.activity !== "idle" || held.jobsRunning || held.reviewOpen))
+      const atWork = record.activity === "running" || record.activity === "starting";
+      // A computer out of reach says nothing of the turn it last had, so that turn is no work seen.
+      if (!stuckInLine && !held.outOfReach && (atWork || held.jobsRunning))
         return { ends: [], moving: true };
       if (held.finishedCardUp || held.captainAside || held.putOff)
         lines.push({ kind: "your-captain" });
@@ -235,7 +247,7 @@ class Follow {
       next.push(...tasks.graph.waitingOn(record.id).filter((task) => !TaskService.isClosed(task)));
     if (held.decisionCardOpen) lines.push({ kind: "your-captain" });
     for (const part of tasks.graph.openChildren(record.id))
-      if (!TaskService.isDeliveryChild(part) && begun(tasks, part)) next.push(part);
+      if (TaskService.isDeliveryChild(part) || begun(tasks, part)) next.push(part);
     const ends = new Map<string, End>();
     for (const line of lines) ends.set(lineId(line), { id: lineId(line), line });
     for (const task of new Map(next.map((one) => [one.id, one])).values()) {

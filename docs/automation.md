@@ -154,13 +154,14 @@ The captain's ask was one general way to see a task that is not progressing inst
   a start that failed,
   a change opened,
   checks started or finished,
-  a review's verdict,
+  a step of its review or that review's verdict,
   a merge,
   a card the captain answered,
   its change taken into a batch,
   a task it waited on or a part of it closed,
   or a working turn.
-  A working turn is one that ended in a report at least 5 minutes after its first request (`WORKING_TURN_MS`); a quiet look's requests do not count, and a turn whose requests were not kept is no step.
+  A working turn is one that ended in a report at least 5 minutes after it began (`WORKING_TURN_MS`), which its report records.
+  For a report kept before that was recorded, the turn's first request stands for its start; a quiet look's requests do not count, and a turn with neither is no step.
   A label, a hold, a link, a date, a message, a progress line and a short turn that found nothing changed are no step.
 - **A task is due** 2 hours after that step (`FIRST_LOOK_MS`), then each time its standing time doubles: 4 hours, 8, 16 and on (`lookDue`).
   Nothing puts a look off.
@@ -173,7 +174,11 @@ The captain's ask was one general way to see a task that is not progressing inst
   a computer out of reach,
   a computer's line of heavy runs,
   and the app's queue of starts.
-  Each end is one row, with the standing tasks behind it; a review is part of its builder's row.
+  Each end is one row,
+  with the standing tasks behind it;
+  a review is one of its builder's waits and has no row of its own,
+  so one that stands still is on its builder's row or behind the line it waits in.
+  Work runs now while its crewmate is at a turn or its jobs run, on a computer in reach: a turn a quit interrupted, or one on a computer out of reach, stands still.
   A task whose every wait leads to work that runs now is behind no row, since that work's own clock starts when it stops.
 - **A row is due** while a clock on it is: its own task's when that task is begun, else those of the tasks behind it (`dueClocks`).
   A look counts for a task only when the row it was shown on was shown too, so a wait that moves to another end is looked at there.

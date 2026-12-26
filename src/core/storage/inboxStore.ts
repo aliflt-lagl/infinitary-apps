@@ -591,8 +591,7 @@ export class InboxStore {
 
   /**
    * Record a once-name about `ref` with no wake of its own: a delivery that
-   * carries several facts marks each one told (the heartbeat's standing
-   * rows, docs/report-sort.md "The standing list"). False when it already was.
+   * carries several facts marks each one told. False when it already was.
    */
   recordOnce(ref: string, once: string): boolean {
     return (

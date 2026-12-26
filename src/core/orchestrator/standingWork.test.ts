@@ -189,6 +189,22 @@ describe("the clock", () => {
     expect(f.read().rows[0]?.clocks).toMatchObject([{ step: { what, at: T0 + 1 * HOUR } }]);
   });
 
+  // From the careful review of the clock: an Antigravity crewmate reports its usage once, as its
+  // turn ends, so hours of its work read as a turn of no length.
+  it("counts a long turn whose one usage reading came as it ended", () => {
+    const f = fixture();
+    idle(f, "a");
+    f.at(3 * HOUR);
+    f.worked("a", 0, "Built the page.", T0 + 10 * MINUTE);
+    f.at(5 * HOUR - 1);
+    expect(f.beat().due).toBe(false);
+    f.at(5 * HOUR);
+    f.worked("a", 0, "Nothing changed.", f.now() - MINUTE);
+    expect(f.read().rows[0]?.clocks).toMatchObject([
+      { step: { what: "working turn", at: T0 + 3 * HOUR } },
+    ]);
+  });
+
   // The stall the plan was written from: a hold until the plan's reset hid 45 hours of ready work
   // that paid credits could have run.
   it("first looks at INF-16711 two hours after its last step, with the spent plan, its reset and its credits (INF-16711)", () => {
@@ -399,6 +415,95 @@ describe("where a wait ends", () => {
     f.tasks.turns.setActivity("review", "idle");
     expect(ends(f)).toEqual([["careful", []]]);
     expect(f.beat().text()).toContain("review{task,state}");
+  });
+
+  const underReview = (f: Fixture, state: Partial<Parameters<typeof seedTask>[1]>) => {
+    idle(f, "careful", { startPolicy: "when-ready" });
+    seedTask(f.tasks, {
+      id: "review",
+      title: "Review: the merge card's proof line",
+      parentId: "careful",
+      status: "running",
+      shape: { kind: "review", kind_source: "host:review" },
+      ...state,
+    });
+  };
+
+  // From the careful review of the clock: each of these read as a review at work, so neither it
+  // nor its builder was on any row.
+  it.each<[string, Partial<Parameters<typeof seedTask>[1]>, unknown[]]>([
+    ["not started", { status: "queued", startPolicy: "on-request" }, [["careful", []]]],
+    ["queued to start", { status: "queued" }, [["line:starts", ["careful"]]]],
+    ["interrupted by a quit", { status: "interrupted" }, [["careful", []]]],
+    ["on a computer out of reach", { deviceId: "mini" }, [["line:computer:mini", ["careful"]]]],
+    [
+      "held for its plan's reset",
+      { status: "idle", accountId: "acct-claude" },
+      [["line:account:acct-claude", ["careful"]]],
+    ],
+  ])("follows a review that stands still to its end: %s", (_name, state, listed) => {
+    const f = fixture({
+      outOfReach: (id) => id === "review" && state.deviceId !== undefined,
+      serveability: {
+        cutOff: (account) =>
+          account === "acct-claude"
+            ? { class: "no_headroom", since: T0, resetsAt: T0 + 2 * DAY }
+            : undefined,
+        providerName: () => "Claude",
+      },
+    });
+    underReview(f, state);
+    f.at(3 * HOUR);
+    expect(ends(f)).toEqual(listed);
+  });
+
+  it("follows a review whose runs waited 2 hours in a computer's line to that line", () => {
+    const f = fixture();
+    underReview(f, {});
+    f.at(3 * HOUR);
+    f.capacity.computers = () => [
+      {
+        id: "mini",
+        name: "Mac mini",
+        reach: "connected",
+        runs: [
+          {
+            id: "run",
+            taskId: "review",
+            demand: { cpu: 3, memoryBytes: 6e9 },
+            state: "waiting",
+            ageMs: 2 * HOUR,
+          } as LoadRun,
+        ],
+      },
+    ];
+    expect(ends(f)).toEqual([["line:runs:mini", ["careful"]]]);
+  });
+
+  it("counts a review's own step as its builder's", () => {
+    const f = fixture();
+    underReview(f, { status: "idle" });
+    f.at(2 * HOUR);
+    f.worked("review", 30, "Two findings.");
+    f.at(4 * HOUR - 1);
+    expect(ends(f)).toEqual([]);
+    f.at(4 * HOUR);
+    expect(f.read().rows[0]?.clocks).toMatchObject([
+      { step: { what: "review", at: T0 + 2 * HOUR } },
+    ]);
+  });
+
+  it("lists a task a quit left interrupted, and one whose turn is on a computer out of reach", () => {
+    const f = fixture({ outOfReach: (id) => id === "away" });
+    seedTask(f.tasks, { id: "cut", title: "Cut by a quit", status: "interrupted" });
+    seedTask(f.tasks, { id: "away", title: "Away", status: "running", deviceId: "mini" });
+    seedTask(f.tasks, { id: "here", title: "At work", status: "running", deviceId: "studio" });
+    f.at(3 * HOUR);
+    expect(ends(f)).toEqual([
+      ["cut", []],
+      ["line:computer:mini", ["away"]],
+    ]);
+    expect(f.beat().text()).toContain("interrupted: true");
   });
 
   // Found while the rule was being checked: a wait's end already looked at hid what began to
