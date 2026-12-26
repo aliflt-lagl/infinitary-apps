@@ -5,6 +5,8 @@ import SwiftUI
 /// (`PhoneCards.voiceMove`). Only the shown pane fills it, naming its card, so a move never reaches a card beside the
 /// shown one.
 @MainActor final class PhoneVoiceHooks {
+    /// How long a move's answer waits for its card to come forward, as the Mac's window waits for a go-to's.
+    static let landWait = Duration.seconds(2)
     var card: String?
     var scroll: ((Int) -> Bool)?
     var showSection: (@MainActor (PhoneVoiceMove, @escaping @MainActor () -> String?) async -> PhoneVoiceMoved)?
@@ -588,7 +590,7 @@ struct PhoneCardPane: View {
     func showSectionByVoice(_ move: PhoneVoiceMove, refusal: @escaping @MainActor () -> String?) async -> PhoneVoiceMoved {
         guard let section = move.section else { return .refused(PhoneVoiceMoveRefusal.sayWhichSection) }
         if showsBack { turnOver(back: false) }
-        let clock = ContinuousClock(), until = clock.now + PhoneCards.voiceLandWait
+        let clock = ContinuousClock(), until = clock.now + PhoneVoiceHooks.landWait
         while !(host.drawn && host.cardReady && host.card.version == section.version), host.failure == nil, clock.now < until {
             try? await Task.sleep(for: .milliseconds(50))
         }
