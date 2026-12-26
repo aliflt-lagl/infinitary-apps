@@ -98,14 +98,15 @@ export function lastRealStep({ tasks, usage }: StepHost, record: TaskRecord): Re
   for (const [index, end] of ends.entries()) {
     if (end.at <= step.at) break;
     if (!end.report) continue;
-    // A report kept before reports said when their turn began has only its requests to tell:
-    // each is recorded as it ends, so the first after the turn before it. With none kept, how
+    // Neither record alone holds every turn's start: a turn picked up again after a restart says it
+    // began then, and a client may record its requests only as the turn ends. With neither, how
     // long the turn worked is unknown, not a step.
-    const began =
-      tasks.turns.reportBeganAt(end.id) ??
-      usage.firstReadingAt(record.id, ends[index + 1]?.at ?? record.createdAt, end.at);
+    const began = Math.min(
+      tasks.turns.reportBeganAt(end.id) ?? Infinity,
+      usage.firstReadingAt(record.id, ends[index + 1]?.at ?? record.createdAt, end.at) ?? Infinity,
+    );
     // i18n-exempt: served to the first mate in English
-    if (began !== undefined && end.at - began >= WORKING_TURN_MS) take("working turn", end.at);
+    if (end.at - began >= WORKING_TURN_MS) take("working turn", end.at);
   }
   return step;
 }

@@ -8,7 +8,11 @@ import { fixture, HOUR, T0 } from "./standingWork.fixture";
  * unfinished task stands still past its look time without being on a due row, itself or through
  * what it waits for. What it waits for is moving, and it with it, while that works or took a real
  * step within the last 2 hours. A review is its builder's own work: its steps are the builder's, and
- * its row is.
+ * its row is. An idle reviewer handed its verdict back, so its builder waits on it
+ * only for what it waits for itself.
+ *
+ * The plan lists each wait's end once, so the test also refuses a task on a row of its own while a
+ * wait of its own is open.
  *
  * Bound: three tasks, each in one of six states, with every way for one to wait on a later one -
  * no wait, a blocking link, a part of it or its review. Naming the tasks in every state covers every
@@ -34,6 +38,8 @@ const begun = (state: State) => state !== "never started" && state !== "stopped"
 const moving = (state: State) => state === "working" || state === "stepped";
 const owed = (state: State) =>
   state === "owed" || state === "interrupted" || state === "out of reach";
+/** A begun task with no turn, which as a review holds nothing up. */
+const idle = (state: State) => state === "stepped" || state === "looked at" || state === "owed";
 const child = (wait: Wait) => wait === "part" || wait === "review";
 
 function worlds() {
@@ -123,6 +129,7 @@ it("lists every standing task on a due row, itself or through what it waits for,
   );
   const missed: string[] = [];
   const unasked: string[] = [];
+  const twice: string[] = [];
   for (const [world, { states: own, waits }] of all.entries()) {
     const states = own.map((state, task): State => {
       const reviews = PAIRS.flatMap(([on, of], pair) =>
@@ -132,11 +139,11 @@ it("lists every standing task on a due row, itself or through what it waits for,
       if (reviews.includes("stepped")) return "stepped";
       return state === "looked at" && reviews.some(owed) ? "owed" : state;
     });
-    const next = (task: number) =>
+    const next = (task: number): number[] =>
       PAIRS.flatMap(([waiter, on], pair) =>
         waiter === task &&
         (waits[pair] === "link" ||
-          waits[pair] === "review" ||
+          (waits[pair] === "review" && (!idle(own[on]!) || next(on).length > 0)) ||
           (waits[pair] === "part" && begun(states[on]!)))
           ? [on]
           : [],
@@ -168,10 +175,19 @@ it("lists every standing task on a due row, itself or through what it waits for,
     for (const task of [0, 1, 2])
       if (listed(task) && !reached.has(task))
         unasked.push(`${own.join(", ")} / ${waits.join(", ")} / task ${task}`);
+    // A review cut off or not begun is listed on its builder's own row, beside its other waits.
+    for (const task of [0, 1, 2])
+      if (
+        due.has(id(world, task)) &&
+        next(task).length > 0 &&
+        !next(task).some((on) => builder(on) === task && next(on).length === 0)
+      )
+        twice.push(`${own.join(", ")} / ${waits.join(", ")} / task ${task}`);
   }
   expect(all.length).toBeGreaterThan(3_000);
-  expect({ missed: missed.slice(0, 5), unasked: unasked.slice(0, 5) }).toEqual({
-    missed: [],
-    unasked: [],
-  });
+  expect({
+    missed: missed.slice(0, 5),
+    unasked: unasked.slice(0, 5),
+    twice: twice.slice(0, 5),
+  }).toEqual({ missed: [], unasked: [], twice: [] });
 }, 120_000);

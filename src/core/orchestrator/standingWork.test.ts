@@ -205,6 +205,19 @@ describe("the clock", () => {
     ]);
   });
 
+  // From the careful review of the clock: a restart picks up a turn at another computer as begun
+  // then, so hours of work that end soon after read as a turn of moments.
+  it("counts a long turn the app picked up again just before it ended", () => {
+    const f = fixture();
+    idle(f, "a");
+    f.at(3 * HOUR);
+    f.worked("a", 60, "Built the page.", f.now() - MINUTE);
+    f.at(5 * HOUR);
+    expect(f.read().rows[0]?.clocks).toMatchObject([
+      { step: { what: "working turn", at: T0 + 3 * HOUR } },
+    ]);
+  });
+
   // The stall the plan was written from: a hold until the plan's reset hid 45 hours of ready work
   // that paid credits could have run.
   it("first looks at INF-16711 two hours after its last step, with the spent plan, its reset and its credits (INF-16711)", () => {
@@ -479,6 +492,31 @@ describe("where a wait ends", () => {
       },
     ];
     expect(ends(f)).toEqual([["line:runs:mini", ["careful"]]]);
+  });
+
+  // From the careful review of the clock: a reviewer stays open and idle from its verdict to the
+  // live proof, which put its builder on a second row, as if nothing held it.
+  it("lists a builder beside an idle reviewer only where its own waits end", () => {
+    const f = fixture();
+    underReview(f, { status: "idle" });
+    showCard(f, "card-careful", "careful");
+    f.at(3 * HOUR);
+    expect(ends(f)).toEqual([["line:your-captain", ["careful"]]]);
+
+    const g = fixture();
+    seedTask(g.tasks, { id: "base", title: "Base", status: "running" });
+    underReview(g, { status: "idle" });
+    g.tasks.graph.link("base", "careful", "blocks", "firstmate");
+    g.at(3 * HOUR);
+    expect(ends(g)).toEqual([]);
+  });
+
+  it("follows an idle reviewer's own card to the captain", () => {
+    const f = fixture();
+    underReview(f, { status: "idle" });
+    showCard(f, "card-review", "review");
+    f.at(3 * HOUR);
+    expect(ends(f)).toEqual([["line:your-captain", ["careful"]]]);
   });
 
   it("counts a review's own step as its builder's", () => {

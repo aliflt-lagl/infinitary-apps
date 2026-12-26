@@ -160,8 +160,10 @@ The captain's ask was one general way to see a task that is not progressing inst
   its change taken into a batch,
   a task it waited on or a part of it closed,
   or a working turn.
-  A working turn is one that ended in a report at least 5 minutes after it began (`WORKING_TURN_MS`), which its report records.
-  For a report kept before that was recorded, the turn's first request stands for its start; a quiet look's requests do not count, and a turn with neither is no step.
+  A working turn is one that ended in a report at least 5 minutes after it began (`WORKING_TURN_MS`):
+  the earlier of the start its report records and the turn's first request,
+  since a turn picked up after a restart records that moment.
+  A quiet look's requests do not count, and a turn with neither is no step.
   A label, a hold, a link, a date, a message, a progress line and a short turn that found nothing changed are no step.
 - **A task is due** 2 hours after that step (`FIRST_LOOK_MS`), then each time its standing time doubles: 4 hours, 8, 16 and on (`lookDue`).
   Nothing puts a look off.
@@ -178,6 +180,7 @@ The captain's ask was one general way to see a task that is not progressing inst
   with the standing tasks behind it;
   a review is one of its builder's waits and has no row of its own,
   so one that stands still is on its builder's row or behind the line it waits in.
+  A reviewer that sits idle once its verdict is back holds nothing up: only a line, hold, card or wait of its own counts.
   Work runs now while its crewmate is at a turn or its jobs run, on a computer in reach: a turn a quit interrupted, or one on a computer out of reach, stands still.
   A task whose every wait leads to work that runs now is behind no row, since that work's own clock starts when it stops.
 - **A row is due** while a clock on it is: its own task's when that task is begun, else those of the tasks behind it (`dueClocks`).

@@ -262,6 +262,14 @@ class Follow {
       const line: SharedLine = { kind: "starts" };
       return { ends: [{ id: lineId(line), line }], moving: false };
     }
+    // A reviewer that handed its verdict back stays open for the live proof. It holds nothing up,
+    // and its builder's other waits say where the builder stands.
+    if (
+      TaskService.isDeliveryChild(record) &&
+      record.status === "active" &&
+      record.activity === "idle"
+    )
+      return { ends: [], moving: false };
     return { ends: [itself], moving: false };
   }
 }
