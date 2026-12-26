@@ -230,14 +230,13 @@ class Follow {
     if (record.status === "active") {
       const atWork = record.activity === "running" || record.activity === "starting";
       // A computer out of reach says nothing of the turn it last had, so that turn is no work seen.
-      if (!stuckInLine && !held.outOfReach && (atWork || held.jobsRunning))
-        return { ends: [], moving: true };
+      if (held.outOfReach && record.deviceId)
+        lines.push({ kind: "computer", computerId: record.deviceId });
+      else if (!stuckInLine && (atWork || held.jobsRunning)) return { ends: [], moving: true };
       if (held.finishedCardUp || held.captainAside || held.putOff)
         lines.push({ kind: "your-captain" });
       const account = held.accountHeld ? waits.accountOf(record.id) : undefined;
       if (account) lines.push({ kind: "account", accountId: account });
-      if (held.outOfReach && record.deviceId)
-        lines.push({ kind: "computer", computerId: record.deviceId });
       const place = held.mergeInLine ? this.places.get(record.id) : undefined;
       const behind = place?.behind ? tasks.get(place.behind) : undefined;
       if (behind) next.push(behind);
