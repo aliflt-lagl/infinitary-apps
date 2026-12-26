@@ -686,7 +686,9 @@ export class TaskService {
 
   /** The operations, a release among them, done since a moment, newest first. */
   operationsDoneSince(since: number, limit: number): TaskRecord[] {
-    return this.writer.store.operationsDoneSince(since, limit);
+    return this.writer.store.shapes
+      .operationsDoneSince(since, limit)
+      .flatMap((id) => this.get(id) ?? []);
   }
 
   /** The ids of the live set and of every row closed at or after `since`, oldest first. */

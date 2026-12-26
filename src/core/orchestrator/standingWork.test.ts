@@ -778,6 +778,25 @@ describe("what a beat carries", () => {
     expect(second).toContain("Task t13");
   });
 
+  // The approved plan's table of what work can run on names releases, so a wait on one can be told over.
+  it("names a release done in the last week beside the rows, and no older one or other finished work", () => {
+    const f = fixture();
+    const release = { kind: "chore", deliverable: "operation" } as const;
+    idle(f, "old", { title: "Publish alpha 270", shape: release });
+    f.merge("old");
+    f.at(8 * DAY);
+    idle(f, "new", { title: "Publish alpha 271", shape: release });
+    f.merge("new");
+    idle(f, "fix", { title: "Fix the badge" });
+    f.merge("fix");
+    idle(f, "waits");
+    f.at(8 * DAY + 2 * HOUR);
+    const text = f.beat().text();
+    expect(text).toContain("Publish alpha 271");
+    expect(text).not.toContain("Publish alpha 270");
+    expect(text).not.toContain("Fix the badge");
+  });
+
   it("carries the reason with who gave it and when, between reader-data marks", () => {
     const f = fixture();
     idle(f, "w");

@@ -33,9 +33,9 @@ function worlds() {
   const all: { states: State[]; waits: Wait[] }[] = [];
   for (const a of STATES)
     for (const b of STATES)
+      // A task is a part of one task only.
       for (const c of STATES)
         for (const first of WAITS)
-          // A task is a part of one task only.
           for (const second of WAITS)
             for (const third of WAITS)
               if ([a, b, c].includes("owed") && (second !== "part" || third !== "part"))
