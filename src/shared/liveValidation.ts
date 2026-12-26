@@ -431,28 +431,15 @@ export const liveValidationSchema = z.object({
 export type LiveValidation = z.infer<typeof liveValidationSchema>;
 /** INF-1824: the host-drawn checklist's field, whose ticked values are the gaps the captain accepts. */
 export const VALIDATION_GAPS_FIELD = "inf-accepted-gaps";
-/**
- * INF-18616: the Allow box on each row of the host-drawn check list. Each row
- * is a question of its own, as an integration's rows are (`allowFieldOf`): a
- * revised card gives a question its earlier picks back, so as options of one
- * question a changed or added check came back unticked.
- */
-export const CHECK_ROW_FIELD = "inf-approve-check-";
-/** What a ticked row sends; an unticked one sends no value. */
-export const CHECK_ROW_VALUE = "allow";
-export function checkRowField(request: string): string {
-  return `${CHECK_ROW_FIELD}${request}`;
-}
+/** INF-18616: the host-drawn check list's field, whose ticked values are the check requests the captain approves. */
+export const VALIDATION_CHECKS_FIELD = "inf-approved-checks";
 /** The requests ticked on whichever list a validation card drew. */
 export function tickedRequests(
   answers: readonly { name: string; values: string[] }[] | undefined,
 ): string[] {
-  return (answers ?? []).flatMap(({ name, values }) => {
-    if (name === VALIDATION_GAPS_FIELD) return values;
-    return name.startsWith(CHECK_ROW_FIELD) && values.includes(CHECK_ROW_VALUE)
-      ? [name.slice(CHECK_ROW_FIELD.length)]
-      : [];
-  });
+  return (answers ?? [])
+    .filter(({ name }) => name === VALIDATION_GAPS_FIELD || name === VALIDATION_CHECKS_FIELD)
+    .flatMap(({ values }) => values);
 }
 export const LIVE_VALIDATION_WORDS = {
   demonstrated: "Demonstrated for this version",
