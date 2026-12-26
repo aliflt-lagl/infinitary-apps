@@ -200,9 +200,7 @@ export class FirstmateSessionEvents {
       // A policy that withholds bypass holds every model of the client alike,
       // so its card's own words are the way out, never another model.
       const words = event.bypassWithheld ? undefined : turnRefusalWords(event.error, event);
-      this.host.turn.refusal = words
-        ? this.host.seat.refusals.met(words, event.refused !== undefined)
-        : undefined;
+      this.host.turn.refusal = words ? this.host.seat.refusals.met(words) : undefined;
       this.host.seat.noteRunaway(event.error);
       if (event.cutOff) this.host.turn.cutOff = event.cutOff;
       if (event.cutOff && this.host.seat.pausesOnCutOff()) {

@@ -54,8 +54,8 @@ export type FirstmateTurn = {
   /** The tools the running turn called, for the digest. */
   tools: string[];
   cutOff?: CutOff;
-  /** The provider refused the request, in the words the stuck count compares (`turnRefusalWords`), and how many in a row that makes. `ofConversation`: the model's typed refusal, which says nothing of its account. */
-  refusal?: { words: string; inARow: number; ofConversation: boolean };
+  /** The provider refused the request, in the words the stuck count compares (`turnRefusalWords`), and how many in a row that makes. */
+  refusal?: { words: string; inARow: number };
   /** That cut-off paused the seat: the ladder's card speaks for it. */
   pausing: boolean;
   /** The captain's live words the running turn carries on no inbox row. */

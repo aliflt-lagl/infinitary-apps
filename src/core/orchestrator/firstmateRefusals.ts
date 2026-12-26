@@ -1,6 +1,6 @@
 import type { ModelSession } from "../session/session";
 import { FIRSTMATE_RECIPIENT, type InboxStore, STUCK_REFUSAL_LIMIT } from "../storage/inboxStore";
-import type { FirstmateTurn, TurnEnd } from "./firstmateTurn";
+import type { TurnEnd } from "./firstmateTurn";
 import type { RefusedModels } from "./refusedModels";
 
 /** What the seat answers the refusals about (`FirstmateSeat`). */
@@ -28,9 +28,8 @@ export class FirstmateRefusals {
   ) {}
 
   /** How many in a row this refusal makes, read before the turn's rows are released and their counts written over. */
-  met(words: string, ofConversation: boolean): NonNullable<FirstmateTurn["refusal"]> {
-    const inARow = this.inbox.laneRefusals(FIRSTMATE_RECIPIENT, words) + 1;
-    return { words, inARow, ofConversation };
+  met(words: string): { words: string; inARow: number } {
+    return { words, inARow: this.inbox.laneRefusals(FIRSTMATE_RECIPIENT, words) + 1 };
   }
 
   /** After the ended turn's rows went back to the lane: `holdStuck` keeps the rows that wait there. */
@@ -45,8 +44,7 @@ export class FirstmateRefusals {
       this.inbox.setLaneRefusals(FIRSTMATE_RECIPIENT);
       return;
     }
-    if (model && !refusal.ofConversation)
-      this.host.refusedModels.note(this.host.refusalAccount(model), model.id);
+    if (model) this.host.refusedModels.note(this.host.refusalAccount(model), model.id);
     // The next turn asks the model or account just chosen, which refused nothing yet.
     if (this.host.choiceWaits()) {
       this.inbox.endOutage(FIRSTMATE_RECIPIENT);

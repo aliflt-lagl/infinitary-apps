@@ -1123,8 +1123,8 @@ export class FirstmateAgent {
   }
 
   /** An explicit flagship pin change in Settings (`FirstmateSeat.applyAccountSetting`). */
-  applyAccountSetting(from?: string | null): Promise<void> {
-    return this.seat.applyAccountSetting(from);
+  applyAccountSetting(): Promise<void> {
+    return this.seat.applyAccountSetting();
   }
 
   applyModelSetting(model: { provider: string; id: string } | null): Promise<void> {

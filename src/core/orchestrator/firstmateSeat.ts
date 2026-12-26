@@ -767,28 +767,22 @@ export class FirstmateSeat {
   /**
    * Apply an explicit flagship pin change now if the session is idle; a
    * busy session picks it up at the next idle boundary (the pre-turn
-   * admission check), never mid-turn. `from` is the account the setting named
-   * before: a seat with no attachment since the app started has no other
-   * record of the account it leaves.
+   * admission check), never mid-turn.
    */
-  async applyAccountSetting(from?: string | null): Promise<void> {
+  async applyAccountSetting(): Promise<void> {
     const flagship = this.options.flagship;
-    if (!flagship || this.localSeat) return;
-    if (this.host.running() || this.session?.isStreaming()) return;
+    if (!flagship || !this.session) return;
+    if (this.localSeat) return;
+    if (this.host.running() || this.session.isStreaming()) return;
     const persisted = this.options.settings.getFirstmateAccount();
-    if (!persisted || persisted === (this.boundAccountId ?? from)) return;
+    if (!persisted || persisted === this.boundAccountId) return;
     if (!flagship.isEligible(persisted)) return;
     this.leaveRefusal();
-    if (!this.session) {
-      void this.host.drain();
-      return;
-    }
     // The same ledger row admission writes when the change waits for idle.
     flagship.record("pinned", persisted, [
       `the setting names ${flagship.labelOf(persisted) ?? persisted}`,
     ]);
     await this.rebind(persisted);
-    void this.host.drain();
   }
 
   /**
@@ -836,10 +830,7 @@ export class FirstmateSeat {
       this.modelChanged = true;
       return;
     }
-    if (!this.session) {
-      void this.host.drain();
-      return;
-    }
+    if (!this.session) return;
     if (this.host.running() || this.session.isStreaming()) {
       this.modelChanged = true;
       return;
@@ -1450,7 +1441,7 @@ export class FirstmateSeat {
       return;
     }
     const flagship = this.options.flagship;
-    const fromAccount = this.seatAccount();
+    const fromAccount = this.boundAccountId;
     // A named model of the provider it is on is another model of the same
     // account, so the move never takes a sibling account in its place.
     const stays =
@@ -1496,12 +1487,7 @@ export class FirstmateSeat {
     // Rows held for the account the seat leaves (a spent allowance's reset)
     // are due on the seat it goes to.
     this.options.inbox.endOutage(FIRSTMATE_RECIPIENT);
-    // A running turn's end, or the turn an attach in flight is for, passes
-    // admission next, which re-opens on this model.
-    if (this.host.running() || this.creating || this.session?.isStreaming()) {
-      this.modelChanged = true;
-      return;
-    }
+    if (this.host.running() || this.session?.isStreaming()) return; // applies at the next idle boundary
     this.detach();
     const session = await this.ensureSession();
     if (session) void this.host.drain();
@@ -1622,10 +1608,14 @@ export class FirstmateSeat {
 
   choiceWaits(): boolean {
     if (this.boundLocal) return this.seatChanged;
+    const chosen = this.options.settings.getFirstmateModel();
     const account = this.options.settings.getFirstmateAccount();
     return Boolean(
       this.modelChanged ||
         this.seatChanged ||
+        (chosen &&
+          this.boundSeat &&
+          (chosen.provider !== this.boundSeat.provider || chosen.id !== this.boundSeat.model)) ||
         (account &&
           account !== this.boundAccountId &&
           this.options.flagship?.isEligible(account) === true),
