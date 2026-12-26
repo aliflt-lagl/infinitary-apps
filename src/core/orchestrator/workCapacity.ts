@@ -87,7 +87,7 @@ function planRows(plans: readonly AllowanceAt[], now: number) {
 function computerRows(computers: readonly WorkComputer[]) {
   return computers.map(({ name, inReach, takesNewWork, runs }) => {
     const waiting = (runs ?? []).filter((run) => run.state === "waiting");
-    const longest = Math.max(0, ...waiting.map((run) => run.ageMs));
+    const longest = Math.max(0, ...waiting.map((run) => run.ageMs ?? 0));
     return {
       computer: name,
       in_reach: inReach,

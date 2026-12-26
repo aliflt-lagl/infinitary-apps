@@ -135,7 +135,7 @@ export function batchPlaces(tasks: TaskService, repos: StandingRepos): Map<strin
     for (const change of batch.line) {
       const joined = change.admitted ?? change.at;
       const carried = [
-        ...(batch.open?.since === formed ? batch.open.members : []),
+        ...(batch.open && batch.open.since === formed ? batch.open.members : []),
         ...(batch.finished ?? []).filter((one) => one.formed === formed).flatMap((o) => o.members),
       ].some((member) => member.taskId === change.taskId);
       const over =
@@ -187,7 +187,9 @@ class Follow {
     for (const { id, runs } of this.computers) {
       const own = (runs ?? []).filter((run) => run.taskId === record.id);
       if (own.length === 0) continue;
-      const stuck = own.every((run) => run.state === "waiting" && run.ageMs >= FIRST_LOOK_MS);
+      const stuck = own.every(
+        (run) => run.state === "waiting" && (run.ageMs ?? 0) >= FIRST_LOOK_MS,
+      );
       return stuck ? id : undefined;
     }
     return undefined;

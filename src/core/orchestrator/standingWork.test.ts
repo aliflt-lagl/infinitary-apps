@@ -102,7 +102,20 @@ describe("the clock", () => {
         f.tasks.graph.link("release", "a", "blocks", "firstmate");
       },
     ],
-    ["a label", (f: Fixture) => f.tasks.updateFields("a", { tags: ["docs"] }, "firstmate")],
+    [
+      "a label",
+      (f: Fixture) => {
+        const projectId = f.tasks.get("a")!.projectId!;
+        f.tasks.changeProjectTags({
+          op: "add",
+          projectId,
+          name: "docs",
+          description: "Docs work.",
+        });
+        const set = f.tasks.replaceTags("a", { names: ["docs"] }, "firstmate");
+        expect(set.added).toEqual(["docs"]);
+      },
+    ],
     ["a check-back's turn of half a minute", (f: Fixture) => f.worked("a", 0.5, "Still waiting.")],
     [
       "a declared wait on something outside",
@@ -508,6 +521,15 @@ describe("a change in its project's batch line", () => {
     expect(f.beat().text()).toContain("formed_without_it: true");
   });
 
+  it("waits in the shared row while the project has formed no batch yet", () => {
+    const f = fixture();
+    f.at(APPROVED_AT - T0);
+    approved(f, "phone-time", queued);
+    project(f, { line: [change("phone-time", APPROVED_AT)] });
+    f.at(APPROVED_AT - T0 + 2 * HOUR);
+    expect(ends(f)).toEqual([["line:batch:infinitary", ["phone-time"]]]);
+  });
+
   it("starts its clock again when a batch takes it", () => {
     const f = fixture();
     f.at(APPROVED_AT - T0);
@@ -700,7 +722,7 @@ describe("work nobody began", () => {
     const f = fixture();
     idle(f, "a");
     f.at(1 * HOUR);
-    expect(f.tasks.starts.setQueued("a", "move-to-backlog", { actor: "captain" }).ok).toBe(true);
+    expect(f.tasks.starts.setQueued("a", "unqueue-task", { actor: "captain" }).ok).toBe(true);
     for (const hours of [3, 5, 24, 24 * 40]) {
       f.at(hours * HOUR);
       expect(ends(f), `${hours} hours`).toEqual([]);

@@ -457,6 +457,7 @@ describe("what a check reads", () => {
               schedules: f.schedules,
               usage: {
                 lastReading: (taskId: string) => f.usage.lastReading(taskId),
+                firstReadingAt: () => undefined,
                 readingsSince: (taskId: string, since: number) => {
                   reads += 1;
                   return f.usage.readingsSince(taskId, since);
