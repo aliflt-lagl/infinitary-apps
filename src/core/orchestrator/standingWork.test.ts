@@ -465,7 +465,8 @@ describe("where a wait ends", () => {
       {
         id: "mini",
         name: "Mac mini",
-        reach: "connected",
+        inReach: true,
+        takesNewWork: true,
         runs: [
           {
             id: "run",
