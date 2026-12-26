@@ -1,7 +1,7 @@
 import { formatDurationShort } from "@shared/quotaSignals";
 import { cutText } from "@shared/textCut";
 import { encode } from "@toon-format/toon";
-import type { TaskRecord } from "../storage/taskRecords";
+import { oldestFirst, type TaskRecord } from "../storage/taskRecords";
 import { liveFirstmateTask } from "../tasks/firstmateTasks";
 import { failedStartOf } from "../tasks/roomRetry";
 import { liveGates } from "../tasks/taskHolds";
@@ -259,10 +259,13 @@ export function standingWorkText(
     const own = task && row.clocks.find((clock) => clock.task.id === task.id);
     const named_behind = new Set(behind.map((one) => one.task.id));
     // Work nobody began stands behind it too, and its start is what the wait costs.
+    // Oldest first: links made in the same moment come back in no kept order, and the list is cut.
     const unbegun = task
-      ? tasks.graph
-          .liveWaiters(task.id)
-          .filter((waiter) => !begun(tasks, waiter) && !named_behind.has(waiter.id))
+      ? oldestFirst(
+          tasks.graph
+            .liveWaiters(task.id)
+            .filter((waiter) => !begun(tasks, waiter) && !named_behind.has(waiter.id)),
+        )
       : [];
     return {
       ...(task ? named(task) : line ? lineOf(line) : {}),

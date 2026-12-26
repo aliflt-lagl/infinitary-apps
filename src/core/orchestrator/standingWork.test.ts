@@ -329,6 +329,32 @@ describe("where a wait ends", () => {
     expect(f.beat().text()).toContain("stopped_by_captain:");
   });
 
+  // From the replay for the captain's ask: one record must read the same on every beat.
+  it("names the oldest work nobody began behind a row, whatever order its links were made in", () => {
+    const f = fixture();
+    idle(f, "a");
+    for (const [order, id] of ["p7", "p2", "p5", "p1", "p6", "p3", "p4"].entries())
+      seedTask(f.tasks, {
+        id,
+        title: `Part ${order + 1}`,
+        status: "queued",
+        startPolicy: "on-request",
+        createdAt: T0 + order,
+      });
+    for (const id of ["p1", "p2", "p3", "p4", "p5", "p6", "p7"])
+      f.tasks.graph.link("a", id, "blocks", "firstmate");
+    f.at(2 * HOUR);
+    const [, list] = f.beat().text().split("not_started_behind");
+    expect(list!.match(/Part \d/g)).toEqual([
+      "Part 1",
+      "Part 2",
+      "Part 3",
+      "Part 4",
+      "Part 5",
+      "Part 6",
+    ]);
+  });
+
   it("gives everything the captain has a card for one row", () => {
     const f = fixture();
     for (const id of ["a", "b"]) {
