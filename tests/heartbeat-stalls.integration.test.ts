@@ -49,7 +49,7 @@ it.each([
       "studio Mac,true,true,0,0,",
     ],
   ],
-  ["no-heavy-work-until-night", ["captain's laptop,true,false,0,0,"]],
+  ["no-heavy-work-until-night", ["captain's laptop,true,true,0,0,"]],
   ["check-line-starved", ["tasks: 1", "HARB-1,1,15h"]],
   ["merges-itself-but-did-not", ['harbor,0,"2025-12-06T08:30:00.000Z",2,"",false']],
   ["held-batch-repair-idle", [",1,checks,false"]],

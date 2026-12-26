@@ -40,7 +40,6 @@ export type StallComputer = {
   running?: number;
   /** `others` runs stand ahead of this task's own; every one joined this many minutes before the beat. */
   line?: { task: string; others: number; waited: number };
-  takesNoWork?: true;
 };
 
 /**

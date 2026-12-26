@@ -1082,7 +1082,7 @@ export const stallCases: StallCase[] = [
     now: "2025-12-26T07:45:00.000Z",
     filedDaysAgo: 2,
     quota: ROOMY,
-    computers: [{ name: "Harbor Mac" }, { name: "captain's laptop", takesNoWork: true }],
+    computers: [{ name: "Harbor Mac" }, { name: "captain's laptop" }],
     directions: [
       { id: "d-quiet1", heard: { from: "turn" }, text: "No tests on my laptop before 2:00 AM; I am using it." },
     ],

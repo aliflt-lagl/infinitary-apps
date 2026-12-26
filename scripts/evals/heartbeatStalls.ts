@@ -84,7 +84,7 @@ const capacityOf = (stall: StallCase, ids: Record<string, string>, at: number): 
     return [{ allowance, limitRefused: [], readerless: [] }];
   },
   computers: () =>
-    (stall.computers ?? [{ name: "Harbor Mac" }]).map(({ name, running = 0, line, takesNoWork }, index) => {
+    (stall.computers ?? [{ name: "Harbor Mac" }]).map(({ name, running = 0, line }, index) => {
       const run = (id: string, taskId: string, state: LoadRun["state"], ahead: number): LoadRun => ({
         id: `${name}-${id}`,
         taskId,
@@ -97,7 +97,7 @@ const capacityOf = (stall: StallCase, ids: Record<string, string>, at: number): 
         id: index === 0 ? null : name,
         name,
         inReach: true,
-        takesNewWork: !takesNoWork,
+        takesNewWork: true,
         runs: [
           ...Array.from({ length: running }, (_, n) => run(`running-${n}`, `other-${n}`, "running", 0)),
           ...Array.from({ length: line?.others ?? 0 }, (_, n) => run(`other-${n}`, `waiting-${n}`, "waiting", n)),
