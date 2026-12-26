@@ -114,7 +114,7 @@ jobs:
           avd-name: test
           force-avd-creation: true
           disable-animations: true
-          script: node scripts/android-release-launch.ts "$RUNNER_TEMP/release-bundle/app-release.aab" "$RUNNER_TEMP/bundletool.jar" "$RUNNER_TEMP/release-launch"; launch=$?; node scripts/android-emulator-stop.ts; exit $launch
+          script: node scripts/android-release-launch.ts "$RUNNER_TEMP/release-bundle/app-release.aab" "$RUNNER_TEMP/bundletool.jar" "$RUNNER_TEMP/release-launch"; launch=$?; node scripts/android-crash-probe.ts "$RUNNER_TEMP/release-launch"; node scripts/android-emulator-stop.ts; exit $launch
       - name: Keep what the launch showed and logged
         if: ${{ always() && (steps.emulator.outcome == 'success' || steps.emulator.outcome == 'failure') }}
         timeout-minutes: 5

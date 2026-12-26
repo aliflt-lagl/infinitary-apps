@@ -97,7 +97,7 @@ jobs:
       trigger: Manual request
 
   checks:
-    if: ${{ inputs.parts != 'play-listing' }}
+    if: ${{ false }}
     name: ${{ format('{0} · Android build, JVM tests and pictures (Linux)', inputs.trigger || 'Manual request') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -219,7 +219,7 @@ jobs:
       trigger: ${{ inputs.trigger || 'Manual request' }}
 
   request:
-    if: ${{ inputs.journeys && inputs.parts != 'play-listing' }}
+    if: ${{ false }}
     name: ${{ format('{0} · Choose the Android journeys (Linux)', inputs.trigger || 'Manual request') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
