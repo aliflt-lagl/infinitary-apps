@@ -1,0 +1,45 @@
+name: Temporary Linux lab
+on:
+  push:
+    branches: [tmp/left-copy-lab]
+permissions:
+  contents: read
+jobs:
+  lab:
+    name: Kept copy after a move (${{ matrix.case }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        case: ["0.8.22", "0.8.23-alpha.900"]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: ./.github/actions/pnpm
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: ./.github/actions/node-headers
+      - uses: ./.github/actions/electron-download
+      - run: pnpm install --frozen-lockfile
+        env:
+          NPM_PACKAGE_CONFIG_NODE_GYP_NODEDIR: ${{ env.INFINITARY_NODE_HEADERS }}
+      - run: pnpm build
+        env:
+          INFINITARY_RELEASE_VERSION: 0.8.23-alpha.900
+      - uses: actions/setup-go@0aaccfd150d50ccaeb58ebd88d36e91967a5f35b
+        with:
+          go-version-file: tailscale-helper/go.mod
+          cache: false
+      - run: node scripts/build-tailscale.ts --target=linux-x64
+      - run: |
+          node .github/actions/electron-download/zips.mjs linux x64
+          pnpm exec electron-builder --linux deb --x64 --config electron-builder.linux.yml --publish never -c.extraMetadata.version=0.8.23-alpha.900 -c.electronDownload.cache="$electron_config_cache" -c.electronDownload.isVerifyChecksum=false
+      - run: bash tmp-lab/hosted.sh tmp-lab "$RUNNER_TEMP/out" "${{ matrix.case }}"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lab-${{ matrix.case }}
+          path: ${{ runner.temp }}/out
+          retention-days: 3
