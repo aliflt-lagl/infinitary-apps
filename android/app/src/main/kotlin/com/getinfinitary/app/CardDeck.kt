@@ -35,7 +35,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -619,9 +618,7 @@ internal fun CardDeck(
         }
         PagerPlace((showable.size > 1 || holding != null) && !pagerAside, PhoneMessages.`phoneCardsPagerPosition`(`position` = (showable.indexOfFirst { it.id == shownId } + 1).toString(), `total` = showable.size.toString()), pager = {
             Row(Modifier.fillMaxHeight().testTag("card-pager"), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { turn(-1) }) {
-                    Icon(PhoneIcons.chevronLeft, contentDescription = null, tint = palette.secondary, modifier = Modifier.size(18.dp))
-                }
+                PagerArrow(PhoneIcons.chevronLeft, PhoneNewWalk.newBefore(showable, top, isNew), "card-new-dot-previous") { turn(-1) }
                 if (holding != null) UndoCapsule(holding.label, heldAt, motion, level.rate(view.display?.refreshRate ?: 60f)) { undo() }
                 else {
                     var pagerMenu by remember { mutableStateOf(false) }
@@ -643,9 +640,7 @@ internal fun CardDeck(
                         }
                     }
                 }
-                IconButton(onClick = { turn(1) }) {
-                    Icon(PhoneIcons.chevronRight, contentDescription = null, tint = palette.secondary, modifier = Modifier.size(18.dp))
-                }
+                PagerArrow(PhoneIcons.chevronRight, PhoneNewWalk.newAfter(showable, top, isNew), "card-new-dot-next") { turn(1) }
             }
         }) {
             if (walk.unshown(showable, top, isNew).isNotEmpty()) NewCards(walk.fresh(showable, top, isNew).size, pressNew)
