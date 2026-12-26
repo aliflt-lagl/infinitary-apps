@@ -117,7 +117,7 @@ async function alignFoldStates(scratch: string) {
 /** The emulator image's keyboard, and the setting that stops it correcting a physical keyboard's words. */
 const KEYBOARD = "com.google.android.inputmethod.latin";
 const KEYBOARD_SETTINGS = `/data/user_de/0/${KEYBOARD}/shared_prefs/${KEYBOARD}_preferences.xml`;
-const KEY_CORRECTION = "pref_key_pk_auto_correction";
+const KEY_CORRECTION = "pref_key_pk_auto_correction_renamed";
 const KEY_CORRECTION_OFF = `<boolean name="${KEY_CORRECTION}" value="false" />`;
 /** Types misspelled words and reads them back, before any journey does. */
 const TYPED_KEYS_CHECK = "com.getinfinitary.app.journeys.TypedKeysCheck";
