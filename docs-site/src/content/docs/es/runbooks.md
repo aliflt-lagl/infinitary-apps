@@ -65,7 +65,8 @@ Siete empiezan desactivados hasta que los activas: **Batched pull requests**, **
   Cada respuesta o cierre espera tu clic, salvo que lo hayas permitido.
   También define qué puede proponer un tripulante que lee una incidencia y las opciones que te da su tarjeta, como **Dar la bienvenida a una solicitud de incorporación de cambios** en una idea: no se anota nada, y el tripulante pide responder, a la manera del proyecto, que una solicitud de incorporación de cambios es bienvenida.
   Consulta [Un paso que espera al trabajo](/es/tasks-and-crewmates/#a-step-that-waits-on-work).
-- **Heartbeat**: cuando un trabajo empieza a esperar sin nada que lo mencione, o tras un largo rato de calma, tu primer oficial revisa el trabajo en espera, lo hace avanzar o te pregunta una vez.
+- **Heartbeat**: cuando un trabajo empezado no avanza de verdad durante 2 horas, o tras un largo rato de calma, tu primer oficial mira qué lo frena, lo hace avanzar o te pregunta una vez.
+  Vuelve a mirarlo cada vez que esa espera se duplica, y nunca menciona un trabajo que aplazaste salvo que algo haya cambiado en él.
   Trae una automatización que puedes pausar en Configuración → **Automatización**, y desactivar el manual la quita.
 - **Self-improvement**: revisiones de cómo fue tu trabajo que proponen cambios en tu configuración, cada una en una tarjeta donde eliges qué pasa con cada hallazgo.
   Trae una revisión semanal de la tripulación los lunes por la mañana, y una tarjeta de planificación donde tu primer oficial ofrece a cada uno de tus proyectos de código una revisión de desarrollo, una revisión de arquitectura y un mantenimiento del backlog, cada uno en su propio día laborable.

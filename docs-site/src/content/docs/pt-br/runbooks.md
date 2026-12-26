@@ -65,7 +65,8 @@ Sete começam desativados até você ativá-los: **Batched pull requests**, **Pu
   Cada resposta ou fechamento espera o seu clique, a menos que você tenha permitido.
   Ele também define o que um tripulante que lê uma issue pode propor e as escolhas que o cartão dele dá a você, como **Receber uma solicitação de pull** em uma ideia: nada é registrado, e o tripulante pede para responder, do jeito do projeto, que uma solicitação de pull é bem-vinda.
   Veja [Um passo que espera o trabalho](/pt-br/tasks-and-crewmates/#a-step-that-waits-on-work).
-- **Heartbeat**: quando um trabalho começa a esperar sem nada que o mencione, ou depois de um longo período de calma, seu imediato revisa o trabalho em espera, faz ele avançar ou pergunta a você uma vez.
+- **Heartbeat**: quando um trabalho iniciado não avança de verdade por 2 horas, ou depois de um longo período de calma, seu imediato olha o que o está segurando, faz ele avançar ou pergunta a você uma vez.
+  Ele olha de novo cada vez que essa espera dobra, e nunca traz de volta um trabalho que você adiou, a menos que algo nele tenha mudado.
   Ele traz uma automação que você pode pausar em Ajustes → **Automação**, e desativar o manual a remove.
 - **Self-improvement**: revisões de como foi o seu trabalho que propõem mudanças na sua configuração, cada uma em um cartão em que você escolhe o que acontece com cada achado.
   Ele traz uma revisão semanal da tripulação nas manhãs de segunda-feira, e um cartão de planejamento em que o seu imediato oferece a cada projeto de código seu uma revisão de desenvolvimento, uma revisão de arquitetura e uma manutenção do backlog, cada uma em um dia útil próprio.
