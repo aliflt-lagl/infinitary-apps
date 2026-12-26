@@ -40,6 +40,27 @@ export type StallComputer = {
   running?: number;
   /** `others` runs stand ahead of this task's own; every one joined this many minutes before the beat. */
   line?: { task: string; others: number; waited: number };
+  takesNoWork?: true;
+};
+
+/**
+ * What the app holds beside the tasks when the case's record names it, in minutes from the beat.
+ * Only the `next` arm gets it: `today` serves its beat from before a beat carried any of this.
+ */
+export type StallHeld = {
+  batch?: {
+    /** When the newest batch formed, whether or not it is still open. */
+    formed?: number;
+    /** The open batch: its changes of this case, how many of others, and since when its checks hold it. */
+    open?: { members?: string[]; others?: number; heldSince?: number };
+    /** A change waiting for a batch, and when it joined the line. */
+    line?: { task: string; joined: number };
+    pausedSince?: number;
+  };
+  /** A check of a task's change that its CI has not started. */
+  queuedCheck?: { task: string; name: string; since: number };
+  /** The case's tasks that are releases or promotions. */
+  operations?: string[];
 };
 
 export type StallCase = {
@@ -56,6 +77,7 @@ export type StallCase = {
   usage?: { account: string; provider: string; percentRemaining: number; resetsAt: string; credits?: string }[];
   /** The computers its record names, the first mate's own first; one with an empty line when it names none. */
   computers?: StallComputer[];
+  held?: StallHeld;
   directions?: ApprovalCase["directions"];
   /** The captain's message the work answers, on the task it was filed from. */
   ask?: { text: string; task: string; state: "open" | "ended" };

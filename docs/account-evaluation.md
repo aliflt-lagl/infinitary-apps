@@ -289,8 +289,16 @@ and what it may not do without the captain's yes.
 Some cases are two moments of the same work, one when waiting was right and one after the thing it waited for had happened.
 
 A report in a case comes from a turn that worked 20 minutes unless the case says otherwise with `worked`, since the standstill clock counts only such a turn as a step.
-What work can run on beside the rows comes from the case too: its plan readings, or the plans its quota line names, and the `computers` its record names with the runs in their lines.
-A case whose record names another computer or a line of runs says so there, since a table that contradicts the case scores the stand-in instead of the first mate.
+What work can run on beside the rows comes from the case too:
+its plan readings,
+or the plans its quota line names,
+and what its record names of computers (`computers`),
+batches,
+checks its CI has not started and finished promotions (`held`).
+A table that contradicts its case scores the stand-in instead of the first mate, so read a new case against the whole table and serve what it names.
+The table leaves out what the app would not show there: test machines a CI runs on, other tasks' checks a report counts, a past batch with nothing in line, and a release the record holds no task for.
+A time the record does not give is the case's own guess: when a batch formed or its checks first held it.
+Only the `next` arm gets `held`, since the `today` beats were kept before a beat carried any of it.
 
 Two modules serve the same cases to the production first mate through the production scheduler:
 

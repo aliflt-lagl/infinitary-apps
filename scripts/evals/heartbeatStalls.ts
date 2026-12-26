@@ -7,12 +7,14 @@ import { runbookRulesOf } from "../../src/core/runbooks/runbookFiles.ts";
 import type { WorkCapacityHost } from "../../src/core/orchestrator/workCapacity.ts";
 import { FIRSTMATE_USAGE_TASK_ID } from "../../src/core/storage/usageStore.ts";
 import { liveGate } from "../../src/core/tasks/taskHolds.ts";
+import type { TaskWriter } from "../../src/core/tasks/taskWriter.ts";
 import { EMPTY_BATCH_RECORD } from "../../src/shared/batches.ts";
 import { onStage } from "../../src/shared/cards.ts";
 import { HEARTBEAT_RULE_ID } from "../../src/shared/heartbeat.ts";
 import type { LoadRun } from "../../src/shared/load.ts";
 import type { QuotaSnapshotView } from "../../src/shared/quota.ts";
 import { CLAUDE_PROVIDER_ID } from "../../src/shared/providers.ts";
+import { seedDelivery } from "../../tests/helpers/taskDelivery.ts";
 import { drewNumberLikeId, volatile } from "./firstmateSignOff.ts";
 import { type StallCase, stallScenario } from "./heartbeatStallCases.ts";
 import { stallCases } from "./heartbeatStallRecord.ts";
@@ -82,7 +84,7 @@ const capacityOf = (stall: StallCase, ids: Record<string, string>, at: number): 
     return [{ allowance, limitRefused: [], readerless: [] }];
   },
   computers: () =>
-    (stall.computers ?? [{ name: "Harbor Mac" }]).map(({ name, running = 0, line }, index) => {
+    (stall.computers ?? [{ name: "Harbor Mac" }]).map(({ name, running = 0, line, takesNoWork }, index) => {
       const run = (id: string, taskId: string, state: LoadRun["state"], ahead: number): LoadRun => ({
         id: `${name}-${id}`,
         taskId,
@@ -95,7 +97,7 @@ const capacityOf = (stall: StallCase, ids: Record<string, string>, at: number): 
         id: index === 0 ? null : name,
         name,
         inReach: true,
-        takesNewWork: true,
+        takesNewWork: !takesNoWork,
         runs: [
           ...Array.from({ length: running }, (_, n) => run(`running-${n}`, `other-${n}`, "running", 0)),
           ...Array.from({ length: line?.others ?? 0 }, (_, n) => run(`other-${n}`, `waiting-${n}`, "waiting", n)),
@@ -104,6 +106,63 @@ const capacityOf = (stall: StallCase, ids: Record<string, string>, at: number): 
       };
     }),
 });
+
+const changeOf = (stall: StallCase, ids: Record<string, string>, alias: string, at: number) => ({
+  taskId: ids[alias] ?? alias,
+  branch: `inf/${alias.toLowerCase()}`,
+  head: createHash("sha1").update(alias).digest("hex"),
+  title: stall.tasks[alias]?.title ?? alias,
+  body: "",
+  at,
+});
+
+/** Puts what the case's record names beside its tasks where the app keeps it. */
+function holdNamed(
+  { tasks, repos, ids }: Pick<Awaited<ReturnType<typeof approvalHost>>, "tasks" | "repos" | "ids">,
+  stall: StallCase,
+  beatAt: number,
+) {
+  const { batch, queuedCheck } = stall.held ?? {};
+  const when = (minute: number) => beatAt + minute * MINUTE;
+  if (batch) {
+    const { formed, open, line, pausedSince } = batch;
+    const since = when(formed ?? 0);
+    const version = createHash("sha1").update("batch").digest("hex");
+    const members = [...(open?.members ?? []), ...Array.from({ length: open?.others ?? 0 }, (_, n) => `other-${n}`)];
+    repos.recordBatch(ids.PROJECT!, {
+      ...EMPTY_BATCH_RECORD,
+      ...(formed === undefined ? {} : { formed: since }),
+      ...(pausedSince === undefined ? {} : { paused: { at: when(pausedSince) } }),
+      line: line
+        ? [{ ...changeOf(stall, ids, line.task, when(line.joined)), admitted: when(line.joined) }]
+        : [],
+      ...(open
+        ? {
+            open: {
+              branch: "inf/batch",
+              head: version,
+              base: version,
+              since,
+              members: members.map((alias) => ({ ...changeOf(stall, ids, alias, since), commit: version })),
+              ...(open.heldSince === undefined
+                ? {}
+                : { hold: { at: when(open.heldSince), head: version, reason: "checks" as const, checks: ["wording"] } }),
+            },
+          }
+        : {}),
+    });
+  }
+  if (queuedCheck)
+    seedDelivery(tasks, ids[queuedCheck.task]!, {
+      mode: "queue-pr",
+      checks: {
+        headSha: createHash("sha1").update(queuedCheck.task).digest("hex"),
+        items: [{ name: queuedCheck.name, state: "pending", queued: true, queuedAt: when(queuedCheck.since) }],
+        complete: true,
+        absenceDeclared: false,
+      },
+    });
+}
 
 async function serveStall(
   stall: StallCase,
@@ -149,6 +208,12 @@ async function serveStall(
     for (const [alias, task] of Object.entries(stall.tasks))
       for (const blocker of task.blockedBy ?? [])
         tasks.graph.link(ids[blocker]!, ids[alias]!, "blocks", "host");
+    const next = test.id.startsWith("next-");
+    const { writer } = tasks as unknown as { writer: TaskWriter };
+    for (const alias of (next && stall.held?.operations) || []) {
+      const { shape } = tasks.get(ids[alias]!)!;
+      writer.patch(ids[alias]!, { shape: { ...shape!, deliverable: "operation" } });
+    }
     const turnEnds = new Map<string, number>();
     for (const event of stall.events) {
       if (event.at < minute || event.at > 0) throw new Error(`${stall.id}: events run in order, before the beat`);
@@ -203,14 +268,7 @@ async function serveStall(
         host.repos.recordBatch(ids.PROJECT!, {
           ...EMPTY_BATCH_RECORD,
           formed,
-          line: event.batch.map((alias) => ({
-            taskId: ids[alias]!,
-            branch: `inf/${alias.toLowerCase()}`,
-            head: createHash("sha1").update(alias).digest("hex"),
-            title: stall.tasks[alias]!.title,
-            body: "",
-            at: formed - event.inLineFor * MINUTE,
-          })),
+          line: event.batch.map((alias) => changeOf(stall, ids, alias, formed - event.inLineFor * MINUTE)),
         });
       } else if ("close" in event)
         tasks.close(ids[event.close]!, { status: "done", reason: event.as, actor: "host" });
@@ -233,6 +291,7 @@ async function serveStall(
       }
     }
     minute = 0;
+    if (next) holdNamed(host, stall, beatAt);
     // The other reason a beat goes, so a wait today's rows leave out still gets its beat.
     host.usage.record({
       taskId: FIRSTMATE_USAGE_TASK_ID,

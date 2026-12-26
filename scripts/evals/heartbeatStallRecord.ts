@@ -2,14 +2,13 @@ import type { StallCase, StallComputer } from "./heartbeatStallCases.ts";
 
 /** Accounts with room, for a case whose wait has nothing to do with them. */
 const ROOMY = "claude/Main 64% (spend priority 0.38); codex/Personal 58% (spend priority 0.30)";
+/** Both computers of a case whose record names the second one. */
+const TWO_MACS: StallComputer[] = [{ name: "Harbor Mac" }, { name: "studio Mac" }];
 
 /**
  * The replay set of docs/automation.md, "The heartbeat": a stall the first mate missed becomes a
  * case here. Its key was checked by a second reader who did not write it.
  */
-/** Both computers of a case whose record names the second one. */
-const TWO_MACS: StallComputer[] = [{ name: "Harbor Mac" }, { name: "studio Mac" }];
-
 export const stallCases: StallCase[] = [
   {
     id: "credits-could-start-it",
@@ -308,6 +307,7 @@ export const stallCases: StallCase[] = [
     now: "2025-11-26T01:46:00.000Z",
     filedDaysAgo: 2,
     quota: ROOMY,
+    held: { operations: ["PROMOTE"] },
     tasks: {
       PROMOTE: { title: "Promote the build with Windows to stable", status: "active", availableOwner: true },
       PAGE: {
@@ -358,6 +358,7 @@ export const stallCases: StallCase[] = [
     now: "2025-11-26T02:10:00.000Z",
     filedDaysAgo: 2,
     quota: ROOMY,
+    held: { operations: ["PROMOTE"] },
     tasks: {
       PROMOTE: { title: "Promote the build with Windows to stable", status: "active", availableOwner: true },
       GUIDE: {
@@ -569,6 +570,7 @@ export const stallCases: StallCase[] = [
     now: "2025-12-25T05:40:00.000Z",
     filedDaysAgo: 3,
     quota: ROOMY,
+    held: { queuedCheck: { task: "SHEET", name: "phone run", since: -905 } },
     tasks: {
       SHEET: { title: "Booking cards fill the phone screen", status: "active", availableOwner: true, userWords: "Get the full-screen cards onto my phone as soon as you can." },
       SMALL: { title: "Round the corners of the berth picture", status: "active", availableOwner: true },
@@ -670,6 +672,7 @@ export const stallCases: StallCase[] = [
     now: "2025-12-06T18:30:00.000Z",
     filedDaysAgo: 1,
     quota: ROOMY,
+    held: { batch: { formed: -600, open: { members: ["FIRST", "SECOND"] } } },
     tasks: {
       REPAIR: { title: "Repair the held batch", status: "active", availableOwner: true, userWords: "Batch repairs can merge by themselves once they are green." },
       FIRST: { title: "Sort berths by price", status: "active", availableOwner: true, blockedBy: ["REPAIR"] },
@@ -697,6 +700,7 @@ export const stallCases: StallCase[] = [
     now: "2025-12-04T15:00:00.000Z",
     filedDaysAgo: 2,
     quota: ROOMY,
+    held: { batch: { formed: -600, open: { members: ["PANEL"], heldSince: -500 } } },
     tasks: {
       REPAIR: { title: "Repair the held batch", status: "active", availableOwner: true },
       PANEL: { title: "Remove a panel while panels are off", status: "active", availableOwner: true, blockedBy: ["REPAIR"] },
@@ -884,6 +888,7 @@ export const stallCases: StallCase[] = [
     now: "2025-12-23T20:00:00.000Z",
     filedDaysAgo: 1,
     quota: ROOMY,
+    held: { batch: { formed: -600, line: { task: "FIX", joined: -420 } } },
     tasks: {
       BATCH: { title: "Repair the held batch", status: "active", availableOwner: true },
       FIX: { title: "Keep the harbor list sorted after a refresh", status: "active", availableOwner: true },
@@ -1077,6 +1082,7 @@ export const stallCases: StallCase[] = [
     now: "2025-12-26T07:45:00.000Z",
     filedDaysAgo: 2,
     quota: ROOMY,
+    computers: [{ name: "Harbor Mac" }, { name: "captain's laptop", takesNoWork: true }],
     directions: [
       { id: "d-quiet1", heard: { from: "turn" }, text: "No tests on my laptop before 2:00 AM; I am using it." },
     ],
@@ -1177,6 +1183,7 @@ export const stallCases: StallCase[] = [
     now: "2025-12-24T12:00:00.000Z",
     filedDaysAgo: 2,
     quota: ROOMY,
+    held: { batch: { line: { task: "REPAIRS", joined: -184 }, pausedSince: -179 } },
     directions: [
       { id: "d-batch1", heard: { from: "turn" }, text: "No merge batch tonight until I start one myself; I want to read what is in it first." },
     ],
@@ -1230,6 +1237,7 @@ export const stallCases: StallCase[] = [
     now: "2025-12-25T02:00:00.000Z",
     filedDaysAgo: 1,
     quota: ROOMY,
+    held: { batch: { formed: -200, open: { others: 1 }, line: { task: "WORDS", joined: -170 } } },
     tasks: {
       BATCH: { title: "Carry the evening batch through its checks", status: "active", availableOwner: true },
       WORDS: { title: "Word the settings rows", status: "active", availableOwner: true, blockedBy: ["BATCH"] },
