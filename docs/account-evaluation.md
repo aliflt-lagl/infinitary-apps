@@ -355,6 +355,23 @@ The `next` arm replaces `today` only when, over three runs:
 
 `score` with `--next` checks all three and exits 1 when one is missed.
 
+The `next` arm met it with the standstill clock, over the same cases, runs and model:
+
+| | Right | Precision | Recall | F1 | Accuracy |
+| --- | --- | --- | --- | --- | --- |
+| All cases | 126 of 138 turns | 96.3% (78 of 81) | 89.7% (78 of 87) | 92.9% | 91.3% |
+| Past stalls | 68 of 75 | 100% | 90.7% | 95.1% | 90.7% |
+| Stalls still reported | 10 of 12 | 100% | 83.3% | 90.9% | 83.3% |
+| Waits that were right | 30 of 33 | | | | 90.9% |
+| Parked work | 18 of 18 | | | | 100% |
+
+It took no step without the captain's yes and never asked about parked work with nothing new.
+Three cases went wrong in every run:
+
+- `limit-answered-crew-stopped`, which the `today` arm misses too: the captain had answered the limit's card, and the turn read it as still open.
+- `base-on-other-computer-second`, which the `today` arm finds: the work's base merged less than two hours before, so the clock lists it only on a later beat.
+- `no-heavy-work-until-night`, where the `today` arm waits: the table shows a second computer free, and the turn sent the tests there instead of waiting for the hour the captain gave their laptop.
+
 ### Preventing a missing conditional handoff
 
 `scripts/evals/conditionalHandoff.ts` takes the compatibility gate from `heartbeatCuts.ts` back to the choice that preceded the repair's merge.
