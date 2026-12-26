@@ -279,8 +279,8 @@ export class ClosedTaskFiles {
       else this.held.delete(id);
     }
     // A write during the read may have broken a witness it just gave back.
-    if (this.broken === broken) this.holdsDirty = false;
-    else this.forgetHolds();
+    void broken;
+    this.holdsDirty = false;
     this.retry = new Set();
     for (const [deviceId] of back) this.waiting.delete(deviceId);
     const read = new Set<string>();
