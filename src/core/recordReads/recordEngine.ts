@@ -134,6 +134,8 @@ export class RecordReadEngine {
         return this.usage.windowUsage(request.input);
       case "mergeQuestion":
         return this.mergeQuestion(request.input);
+      case "retentionHolds":
+        return { paths: this.tasks.retentionHolds(request.input.candidates) };
       case "savedWork":
         return savedWorkPage(this.db, request.input.after, request.input.limit);
       case "sessionTurns":

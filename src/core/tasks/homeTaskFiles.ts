@@ -98,6 +98,7 @@ export function startHomeTaskFiles(
     ticker,
     settings,
     outsideReads,
+    holds,
   }: {
     paths: ClosedTaskFilesOptions["paths"] &
       KeptWorkingFilesOptions["paths"] &
@@ -119,6 +120,7 @@ export function startHomeTaskFiles(
       | "setKeptFilesThere"
     >;
     outsideReads: Pick<OutsideReads, "filesOf" | "removed">;
+    holds?: ClosedTaskFilesOptions["holds"];
   },
 ): KeptFilesControl {
   const removals = {
@@ -172,6 +174,7 @@ export function startHomeTaskFiles(
   const closedTaskFiles = new ClosedTaskFiles({
     paths,
     tasks,
+    holds,
     placed: {
       inReach: (deviceId) => workDevices.inReach(deviceId),
       keepsThere,

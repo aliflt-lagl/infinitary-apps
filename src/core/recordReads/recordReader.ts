@@ -12,6 +12,7 @@ import type { PlacedWorkAnswer, PlacedWorkRead } from "../routing/placedWork";
 import type { CardSearchSlice, CardSearchSliceAnswer } from "../storage/cardSearch";
 import type { RecentFamilies } from "../storage/costLimitStore";
 import type { WarmableTable } from "../storage/queryIndexes";
+import type { RetentionHold } from "../storage/retentionHolds";
 import type { SavedWorkPage } from "../storage/savedWork";
 import type { SessionTurnsRead } from "../storage/sessionTurns";
 import type {
@@ -29,6 +30,7 @@ import type {
   RecordChild,
   RecordParent,
   RecordRead,
+  RetentionHoldsAnswer,
   WarmTableAnswer,
 } from "./protocol";
 
@@ -136,6 +138,20 @@ export class RecordReader {
   /** Reads what the merge question reads of these tasks, so main's own read waits on no disk (`MergeQuestionReads`). */
   mergeQuestion(input: MergeQuestionInput): Promise<MergeQuestionAnswer> {
     return this.read({ kind: "mergeQuestion", input }) as Promise<MergeQuestionAnswer>;
+  }
+
+  /**
+   * The paths of live work that hold these closed tasks, as
+   * `TaskStore.retentionHolds` reads them: the walk from every live task
+   * costs 26 to 47 ms of processor time on a record of 25,000 tasks, too
+   * long for the main thread at each close (INF-18707).
+   */
+  async retentionHolds(candidates: readonly string[]): Promise<RetentionHold[]> {
+    const answer = (await this.read({
+      kind: "retentionHolds",
+      input: { candidates: [...candidates] },
+    })) as RetentionHoldsAnswer;
+    return answer.paths;
   }
 
   /** The commits the record says closed tasks' work was saved as, a page at a time (`savedWorkPage`). */

@@ -101,6 +101,12 @@ The first mate's app removes those on its own computer as it starts, and a work 
 A close can free the tasks it held, and the hourly pass lets a continuously running app cross the week without another close.
 For closes that come due, one recursive statement follows upstream holds from the live set and returns only the paths to those candidates (`TaskStore.retentionHolds`): each held task's links, basis and stronger-model retry, each reference resolved by id or else by case-insensitive key, as `get` and `byKey` resolve them.
 It composes no task record, so its cost follows the number of held tasks and their links, never the size of their records; it seeks each held task's older `escalated` rows through their own index (`task_events_escalated`), since left to itself SQLite walks every `escalated` row in the record for each held task.
+The pass reads it in the read-only record process (`RecordReader.retentionHolds`),
+since the walk from every live task takes 26 to 47 ms of processor time on a record of 25,000 tasks (INF-18707);
+a host with no record process,
+or a read that fails there,
+reads it on the main thread.
+A write that breaks a kept path while that read runs leaves the pass keeping none, so the next pass checks every held task afresh.
 The pass keeps these paths until a write to their source, a removal or a reset.
 A close rechecks only candidates without a surviving path from a live root, including through closed intermediates; a new holder can still protect them.
 An unrelated close with no candidates runs no hold query.

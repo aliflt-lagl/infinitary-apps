@@ -1072,6 +1072,7 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   so the main process then finds those pages in the system's file cache,
   which holds none of them after the computer itself restarts (`docs/delivery-rigor.md`,
   "A kept merge approval").
+  The pass over closed tasks' leftover files reads there what live work holds (`RecordReader.retentionHolds`, `docs/task-retention.md`).
   It is handed one read at a time,
   crewmates' starts waiting together counting as one,
   and each has `RECORD_READER_TIMEOUTS.answerMs` (10 seconds) from when the process starts on it:
