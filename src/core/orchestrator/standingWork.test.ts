@@ -404,6 +404,26 @@ describe("where a wait ends", () => {
     f.beat().seen();
     expect(f.beat().due).toBe(false);
   });
+
+  it("looks at a wait on the end it moved to, when that end was looked at before it came", () => {
+    const f = fixture();
+    idle(f, "first");
+    idle(f, "second");
+    idle(f, "waiter", { blockedBy: ["first"] });
+    f.at(2 * HOUR);
+    f.beat().seen();
+    // A full beat at 5 hours had room for the second end only.
+    f.at(5 * HOUR);
+    f.inbox.noteInspection("second", f.now());
+    f.at(6 * HOUR);
+    f.tasks.graph.unlink("first", "waiter", "blocks", "firstmate");
+    f.tasks.graph.link("second", "waiter", "blocks", "firstmate");
+    expect(ends(f)).toEqual([
+      ["first", []],
+      ["second", ["waiter"]],
+    ]);
+    expect(due(f, "second")).toBe(true);
+  });
 });
 
 describe("a change in its project's batch line", () => {
@@ -674,6 +694,17 @@ describe("work nobody began", () => {
     answerCard(f, "start-p4", "p4", "skip");
     f.at(9 * HOUR);
     expect(ends(f)).toEqual([]);
+  });
+
+  it("never lists started work the captain stopped, however long it stands", () => {
+    const f = fixture();
+    idle(f, "a");
+    f.at(1 * HOUR);
+    expect(f.tasks.starts.setQueued("a", "move-to-backlog", { actor: "captain" }).ok).toBe(true);
+    for (const hours of [3, 5, 24, 24 * 40]) {
+      f.at(hours * HOUR);
+      expect(ends(f), `${hours} hours`).toEqual([]);
+    }
   });
 
   it("carries a begun task's stopped parts on its row", () => {
