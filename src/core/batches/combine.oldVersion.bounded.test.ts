@@ -619,7 +619,11 @@ describe("the merge card's count of a change approved on a batch version", () =>
       LEAVING[route].map((left) => ({ route, left, leaves: left.join(" and ") || "nothing" })),
     ),
     { route: "the open batch still stands at it", left: [], leaves: "nothing" },
-  ] satisfies { route: Route | "the open batch still stands at it"; left: readonly Other[] }[];
+  ] satisfies {
+    route: Route | "the open batch still stands at it";
+    left: readonly Other[];
+    leaves: string;
+  }[];
 
   it.each(cases)("counts its own work alone: $route, $leaves gone", async ({ route, left }) => {
     const empties =

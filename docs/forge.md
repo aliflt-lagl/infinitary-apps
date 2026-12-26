@@ -2024,9 +2024,10 @@ whose last batch goes through Bitbucket's merge queue.
 The merge card measures a change built on a batch from the version the combine reads it from,
 using the same recorded versions and Git ancestry as the batch (`changeCountFrom`,
 `src/core/batches/countFrom.ts`).
-A change no mark or fix covers is counted from the nearest version the record names that its branch holds and that carried another change,
+A change no mark covers is counted from the nearest version the record names that its branch holds and that carried another change,
 or whose changes the record cannot say,
 also one no pass offers it any more,
+or from an ended batch's version whose changes all merged,
 so its count leaves out that version's other changes,
 as the batch does ("A change rebuilt on an open batch").
 Where that version carried an earlier version of the change itself that did not merge there,
