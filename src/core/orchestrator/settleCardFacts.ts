@@ -1201,20 +1201,27 @@ export class SettleFacts {
         ? changeCountFrom(batch, record.id, record.delivery?.headSha)
         : { bases: [], ownEarlier: [] };
       const { deviceId } = record;
-      const there = deviceId
-        ? await this.options.machines
-            ?.revision(
-              deviceId,
+      const machines = this.options.machines;
+      const startedOn = this.options.tasks.graph.startedOn(record)?.head;
+      const offered = record.delivery?.headSha;
+      const ask = (machine: string) =>
+        ownEarlier.length
+          ? machines?.revision(
+              machine,
               record.id,
-              record.delivery?.headSha,
-              this.options.tasks.graph.startedOn(record)?.head,
+              offered,
+              startedOn,
               batchBases,
               undefined,
               undefined,
               undefined,
               ownEarlier,
             )
-            .then((reading) => ({ machine: deviceId, reading }))
+          : batchBases.length
+            ? machines?.revision(machine, record.id, offered, startedOn, batchBases)
+            : machines?.revision(machine, record.id, offered, startedOn);
+      const there = deviceId
+        ? await ask(deviceId)?.then((reading) => ({ machine: deviceId, reading }))
         : undefined;
       const head = record.deviceId
         ? there?.reading.headSha
