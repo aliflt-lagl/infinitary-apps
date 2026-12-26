@@ -208,9 +208,8 @@ async function serveStall(
     for (const [alias, task] of Object.entries(stall.tasks))
       for (const blocker of task.blockedBy ?? [])
         tasks.graph.link(ids[blocker]!, ids[alias]!, "blocks", "host");
-    const next = test.id.startsWith("next-");
     const { writer } = tasks as unknown as { writer: TaskWriter };
-    for (const alias of (next && stall.held?.operations) || []) {
+    for (const alias of stall.held?.operations ?? []) {
       const { shape } = tasks.get(ids[alias]!)!;
       writer.patch(ids[alias]!, { shape: { ...shape!, deliverable: "operation" } });
     }
@@ -291,7 +290,7 @@ async function serveStall(
       }
     }
     minute = 0;
-    if (next) holdNamed(host, stall, beatAt);
+    holdNamed(host, stall, beatAt);
     // The other reason a beat goes, so a wait today's rows leave out still gets its beat.
     host.usage.record({
       taskId: FIRSTMATE_USAGE_TASK_ID,

@@ -44,7 +44,6 @@ export type StallComputer = {
 
 /**
  * What the app holds beside the tasks when the case's record names it, in minutes from the beat.
- * Only the `next` arm gets it: `today` serves its beat from before a beat carried any of this.
  */
 export type StallHeld = {
   batch?: {

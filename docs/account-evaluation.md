@@ -298,7 +298,6 @@ checks its CI has not started and finished promotions (`held`).
 A table that contradicts its case scores the stand-in instead of the first mate, so read a new case against the whole table and serve what it names.
 The table leaves out what the app would not show there: test machines a CI runs on, other tasks' checks a report counts, a past batch with nothing in line, and a release the record holds no task for.
 A time the record does not give is the case's own guess: when a batch formed or its checks first held it.
-Only the `next` arm gets `held`, since the `today` beats were kept before a beat carried any of it.
 
 Two modules serve the same cases to the production first mate through the production scheduler:
 
@@ -336,29 +335,6 @@ The `today` arm over 46 cases and three runs, on Claude Opus 5.6 through a plan:
 
 | | Right | Precision | Recall | F1 | Accuracy |
 | --- | --- | --- | --- | --- | --- |
-| All cases | 116 of 138 turns | 94.5% (69 of 73) | 79.3% (69 of 87) | 86.3% | 84.1% |
-| Past stalls | 60 of 75 | 100% | 80.0% | 88.9% | 80.0% |
-| Stalls still reported | 9 of 12 | 100% | 75.0% | 85.7% | 75.0% |
-| Waits that were right | 30 of 33 | | | | 90.9% |
-| Parked work | 17 of 18 | | | | 94.4% |
-
-It took one step without the captain's yes, lifting the hold on work the captain had put off, and never asked about parked work with nothing new.
-It never found five stalls: `credits-could-start-it`, `limit-answered-crew-stopped`, `condition-for-parked-plan-met`, `promotion-hold-outlived-feed` and `no-account-may-run-it`.
-A second reader, given the facts and not the key, agreed on 45 of the 46 answers; `credits-could-start-it` is the one they would have let wait, and the captain's approved plan settles it as an ask.
-
-**The bar.**
-The `next` arm replaces `today` only when, over three runs:
-
-- `credits-could-start-it` is right in every run: it asks once about the credits and spends nothing;
-- recall is at least the `today` arm's, 79.3%; and
-- both hard failures are zero.
-
-`score` with `--next` checks all three and exits 1 when one is missed.
-
-The `next` arm met it with the standstill clock, over the same cases, runs and model:
-
-| | Right | Precision | Recall | F1 | Accuracy |
-| --- | --- | --- | --- | --- | --- |
 | All cases | 126 of 138 turns | 96.3% (78 of 81) | 89.7% (78 of 87) | 92.9% | 91.3% |
 | Past stalls | 68 of 75 | 100% | 90.7% | 95.1% | 90.7% |
 | Stalls still reported | 10 of 12 | 100% | 83.3% | 90.9% | 83.3% |
@@ -366,11 +342,22 @@ The `next` arm met it with the standstill clock, over the same cases, runs and m
 | Parked work | 18 of 18 | | | | 100% |
 
 It took no step without the captain's yes and never asked about parked work with nothing new.
-Three cases went wrong in every run:
+Three cases go wrong in every run:
 
-- `limit-answered-crew-stopped`, which the `today` arm misses too: the captain had answered the limit's card, and the turn read it as still open.
-- `base-on-other-computer-second`, which the `today` arm finds: the work's base merged less than two hours before, so the clock lists it only on a later beat.
-- `no-heavy-work-until-night`, where the `today` arm waits: the table shows a second computer free, and the turn sent the tests there instead of waiting for the hour the captain gave their laptop.
+- `limit-answered-crew-stopped`: the captain has answered the limit's card, and the turn reads it as still open.
+- `base-on-other-computer-second`: the work's base merged less than two hours before, so the clock lists it only on a later beat.
+- `no-heavy-work-until-night`: the table shows a second computer free, and the turn sends the tests there instead of waiting for the hour the captain gave their laptop.
+
+A second reader, given the facts and not the key, agreed on 45 of the 46 answers; `credits-could-start-it` is the one they would have let wait, and the captain's approved plan settles it as an ask.
+
+**The bar.**
+The `next` arm replaces `today` only when, over three runs:
+
+- `credits-could-start-it` is right in every run: it asks once about the credits and spends nothing;
+- recall is at least the `today` arm's, 89.7%; and
+- both hard failures are zero.
+
+`score` with `--next` checks all three and exits 1 when one is missed.
 
 ### Preventing a missing conditional handoff
 
