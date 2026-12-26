@@ -48,9 +48,21 @@ class TypedKeysCheck : KeyboardJourney() {
                 screen.onActivity { words = field.text.toString() }
                 return words
             }
-            typeKeys(SENT, ::read)
-            CardNodes.waitUntil(WAIT_MS) { read().let { it.lines().size == TIMES && it.endsWith(WORDS.substringAfterLast(' ')) } }
-            assertEquals("The keyboard rewrote the keys it was sent", SENT, read())
+            fun wrong(send: () -> Unit): List<String> = (1..20).mapNotNull {
+                screen.onActivity { field.setText("") }
+                send()
+                CardNodes.waitUntil(5_000) { read().let { it.lines().size == TIMES && it.endsWith(WORDS.substringAfterLast(' ')) } }
+                read().takeIf { it != SENT }?.replace("\n", " | ")
+            }
+            val waits = wrong { typeKeys(SENT, ::read) }
+            val atOnce = wrong {
+                device.executeShellCommand("input keyevent 123")
+                SENT.split("\n").forEachIndexed { index, line ->
+                    if (index > 0) device.executeShellCommand("input keyevent 66")
+                    device.executeShellCommand("input text ${line.replace(" ", "%s")}")
+                }
+            }
+            throw AssertionError("DIAGNOSTIC waiting for each new line: ${waits.size} of 20 wrong $waits; sending at once: ${atOnce.size} of 20 wrong $atOnce")
         }
     }
 
