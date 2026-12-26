@@ -4,11 +4,13 @@ import { join } from "node:path";
 import { heartbeatBeat } from "../../src/core/orchestrator/heartbeat.ts";
 import { Scheduler } from "../../src/core/orchestrator/scheduler.ts";
 import { runbookRulesOf } from "../../src/core/runbooks/runbookFiles.ts";
+import type { WorkCapacityHost } from "../../src/core/orchestrator/workCapacity.ts";
 import { FIRSTMATE_USAGE_TASK_ID } from "../../src/core/storage/usageStore.ts";
 import { liveGate } from "../../src/core/tasks/taskHolds.ts";
 import { EMPTY_BATCH_RECORD } from "../../src/shared/batches.ts";
 import { onStage } from "../../src/shared/cards.ts";
 import { HEARTBEAT_RULE_ID } from "../../src/shared/heartbeat.ts";
+import type { QuotaSnapshotView } from "../../src/shared/quota.ts";
 import { CLAUDE_PROVIDER_ID } from "../../src/shared/providers.ts";
 import { drewNumberLikeId, volatile } from "./firstmateSignOff.ts";
 import { type StallCase, stallScenario } from "./heartbeatStallCases.ts";
@@ -16,6 +18,8 @@ import { stallCases } from "./heartbeatStallRecord.ts";
 import { approvalHost, fileFirstmateCard } from "./host.ts";
 
 const MINUTE = 60_000;
+/** A turn that did what its report says; a check-back that found nothing new says its own `worked`. */
+const WORKED_MINUTES = 20;
 /**
  * Room to read each cause before acting: at 6 requests, 3 of the first 11 turns were cut off
  * before they acted, which scored the request limit instead of the beat.
@@ -50,6 +54,22 @@ const usageView = (stall: StallCase, at: number) => ({
     credits: row.credits ? { state: "available", balance: row.credits } : { state: "off" },
     ...(row.credits ? { keepGoingOnCredits: true } : {}),
   })),
+});
+
+/** What work could run on at the beat: the plans the case froze, on one computer with a free line. */
+const capacityOf = (stall: StallCase, at: number): WorkCapacityHost => ({
+  plans: () => {
+    const { providers, ...view } = usageView(stall, at);
+    const allowance = {
+      ...view,
+      providers: providers.map((provider) => ({
+        ...provider,
+        windows: provider.windows.map(({ resetsAt, ...window }) => ({ ...window, resetsAtMs: Date.parse(resetsAt) })),
+      })),
+    } as unknown as QuotaSnapshotView;
+    return [{ allowance, limitRefused: [], readerless: [] }];
+  },
+  computers: () => [{ id: null, name: "Harbor Mac", inReach: true, takesNewWork: true, runs: [] }],
 });
 
 async function serveStall(
@@ -96,11 +116,21 @@ async function serveStall(
     for (const [alias, task] of Object.entries(stall.tasks))
       for (const blocker of task.blockedBy ?? [])
         tasks.graph.link(ids[blocker]!, ids[alias]!, "blocks", "host");
+    const turnEnds = new Map<string, number>();
     for (const event of stall.events) {
       if (event.at < minute || event.at > 0) throw new Error(`${stall.id}: events run in order, before the beat`);
       minute = event.at;
       if ("report" in event) {
         const id = ids[event.report]!;
+        // A turn's first request ends after the turn before it.
+        const began = clock() - (event.worked ?? WORKED_MINUTES) * MINUTE;
+        host.usage.record({
+          taskId: id,
+          model: { provider: CLAUDE_PROVIDER_ID, id: model.id },
+          usage: { input: 3, output: 56, cacheRead: 157_398, cacheWrite: 2_326 },
+          at: Math.max(began, (turnEnds.get(id) ?? 0) + 1),
+        });
+        turnEnds.set(id, clock());
         tasks.turns.endIdle(id);
         tasks.turns.recordReport(id, {
           text: event.text,
@@ -189,7 +219,11 @@ async function serveStall(
         ),
       }),
       heartbeat: (at, line) =>
-        heartbeatBeat({ ...host, ending: supervisor.askEnding, waits: supervisor.waits }, at, line),
+        heartbeatBeat(
+          { ...host, ending: supervisor.askEnding, waits: supervisor.waits, capacity: capacityOf(stall, beatAt) },
+          at,
+          line,
+        ),
     });
     scheduler.keepRunbookRules();
     host.schedules.setNextFire(HEARTBEAT_RULE_ID, beatAt);

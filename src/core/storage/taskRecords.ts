@@ -1083,6 +1083,20 @@ export class TaskStore {
       .map((row) => row.id);
   }
 
+  /** The operations, a release among them, done since a moment, newest first: Heartbeat's table names them. */
+  operationsDoneSince(since: number, limit: number): TaskRecord[] {
+    const rows = prepared(
+      this.db,
+      // i18n-exempt: SQL, never shown to a person
+      `SELECT t.id FROM tasks AS t ${indexedBy(this.db, "tasks_closed_at")}
+       CROSS JOIN task_contracts AS c ON c.task_id = t.id
+       WHERE t.closed_at >= ? AND t.status = 'done'
+       AND json_extract(c.value_json, '$.deliverable') = 'operation'
+       ORDER BY t.closed_at DESC LIMIT ?`,
+    ).all(since, limit) as { id: string }[];
+    return rows.flatMap(({ id }) => this.get(id) ?? []);
+  }
+
   /** The pinned rows (INF-3127), whatever their state or age: the board lists every one. */
   listPinned(): TaskRecord[] {
     const rows = prepared(

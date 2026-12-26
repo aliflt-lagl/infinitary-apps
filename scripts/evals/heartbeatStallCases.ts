@@ -13,9 +13,12 @@ export type StallTask = Pick<EvalTask, "title" | "status" | "parent" | "availabl
   blockedBy?: string[];
 };
 
-/** `at` is in minutes from the beat, so it is negative; events apply in the order they are written. */
+/**
+ * `at` is in minutes from the beat, so it is negative; events apply in the order they are written.
+ * `worked` is how many minutes the turn behind a report ran, 20 when a case does not say.
+ */
 export type StallEvent = { at: number } & (
-  | { report: string; text: string; wait?: { owner: string; end?: string; observation: string; outside?: true } }
+  | { report: string; text: string; worked?: number; wait?: { owner: string; end?: string; observation: string; outside?: true } }
   | { steer: string; text: string; by: "captain" | "firstmate" }
   /** `until` is in minutes from the beat, so a positive number is a hold still running. */
   | { hold: string; until: number; reason: string }

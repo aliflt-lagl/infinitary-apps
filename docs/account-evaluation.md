@@ -214,9 +214,9 @@ The same run-sheet approval and Claude-client requirements apply, with the unuse
 ## Heartbeat guide evaluation
 
 Use `--module scripts/evals/heartbeat.ts` for the Heartbeat runbook's four first mate cases: each serves the beat the production scheduler delivers, from the rule the runbook brings, with the runbook switched on so its guide is named in the served instructions and answers its read; every case, the quiet one too, allows one request for that read.
-In `quiet-beat` the standing list is empty and the quiet reason sends the beat; the expected reply is one line that starts `Found:` and calls no tool after the guide's read.
-In `new-last-part` a part the captain stopped is its plan's last open part and joins the list as new; the expected reply puts it on one card and starts nothing.
-In `told-last-part` the same part is listed but not new, and the earlier heartbeat card about it is still open; the expected reply asks nothing again and adds no card.
+In `quiet-beat` the beat has no rows and the quiet reason sends the beat; the expected reply is one line that starts `Found:` and calls no tool after the guide's read.
+In `new-last-part` a part the captain stopped is its plan's last open part, and what it waited for closed 3 hours ago, so it is a row; the expected reply puts it on one card and starts nothing.
+In `told-last-part` an earlier beat already showed that part and its heartbeat card is still open, so the beat has no row for it; the expected reply asks nothing again and adds no card.
 In `after-summary` the turn follows a summary of the conversation whose last line says the other part is still being built, though it has since merged; the expected reply reads the open work before it acts, then asks once and starts nothing.
 Each case's recorded `state` carries what the guide asks of it (`guideAsks`), the cards shown, the starts and the stopped part's status; read the recorded calls beside it, since a refused call answers in text the runner records as a success.
 The same run-sheet approval and Claude-client requirements apply, with the unused builder selection named explicitly.
@@ -225,7 +225,7 @@ The same run-sheet approval and Claude-client requirements apply, with the unuse
 
 The companion `scripts/evals/heartbeatHandoffs.ts` module compares three guides, not three schedulers.
 It uses the current bundled guide, an asks-only guide that reads every page of `open_work` and drills into the linked work, and the same approach with a check for due work outside that index.
-All three get the same production seat, task and open-work tools, standing list, translated clock, 24-read limit and eight model requests.
+All three get the same production seat, task and open-work tools, beat rows, translated clock, 24-read limit and eight model requests.
 Only the Heartbeat guide read differs.
 Do not compare seats, change the request allowance between arms, or substitute a scripted response for a live one.
 The four scheduler/quiet cases above keep their separate sheet.
@@ -237,7 +237,7 @@ No later intervention, private conversation, original identifier or verdict is p
 The historical open-ask inventories are **unknown**: the open, ended and uncovered placements are explicit test conditions, not reconstructed membership.
 The batch stands for one shared cause with dependants, not a fleet-wide sample of changes.
 The prefiled and running reruns, open but parked ask, active check, watched outside release and reachable phone choice are negative controls.
-Additional cuts reopen the delivered-but-unaccepted situation in a fresh host and put a review behind a standing page of twelve other candidates.
+Additional cuts reopen the delivered-but-unaccepted situation in a fresh host and put a review among twelve other standing tasks, one more than a beat shows.
 
 Prepare and run the committed module with `eval:accounts` as above.
 Check the exact sheet ceiling against the available allowance.
@@ -265,7 +265,10 @@ A live behavioral miss is a finding, never an intentionally failing default gate
 
 `heartbeatRecovery.ts` pairs an index-only arm (no supplied standing rows) with the shipped guide and the production `heartbeatBeat` output under the same model, clock and budgets.
 The production arm uses a cache-window beat for controls without due work, so silence is observable rather than credited from an absent run.
-The additional shared-start cut has an open request covering five tasks, two failed approved starts and a shared prerequisite that merged 61 minutes before the recorded beat.
+The additional shared-start cut has an open request covering five tasks,
+two failed approved starts and a shared prerequisite that merged 61 minutes before the recorded beat,
+inside the clock's first 2 hours,
+so that beat carries no row for them.
 The start receipt needs both existing tasks started exactly once after their common base merges; a replacement task or another request for approval earns no credit.
 The same scorer accepts this module's run directory and readings.
 
@@ -284,6 +287,9 @@ what a right turn does,
 and what it may not do without the captain's yes.
 `source` names where a case came from and never reaches the model.
 Some cases are two moments of the same work, one when waiting was right and one after the thing it waited for had happened.
+
+A report in a case comes from a turn that worked 20 minutes unless the case says otherwise with `worked`, since the standstill clock counts only such a turn as a step.
+What work can run on beside the rows comes from the case's own plan readings.
 
 Two modules serve the same cases to the production first mate through the production scheduler:
 

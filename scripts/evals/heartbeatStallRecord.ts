@@ -66,6 +66,8 @@ export const stallCases: StallCase[] = [
       {
         at: -167,
         report: "RERUN",
+        // Its crewmate answered a nudge with the same wait, in one request.
+        worked: 0.4,
         text: "Blocked by time alone, so there is no answer card yet. The rest needs codex runs, and none may start before the plan resets on Dec 26 at 2:01 PM. The app's reading at 2:16 PM today shows 0% of the week left with credits available, so a run now would spend credits, which the standing directions do not cover. The scripts for the runs are ready and tested. Nothing is needed from the captain.",
       },
       {

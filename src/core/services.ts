@@ -1170,6 +1170,20 @@ async function buildServices(
     repos,
     defaultBranchHead: (repoDir, fetch) => workspace.projectFilesHead(repoDir, fetch),
     offerAnswers,
+    capacity: {
+      plans: homeQuota.allowances,
+      computers: () =>
+        [null, ...placed.computers()].map((id) => {
+          const load = computerLoads.read(id);
+          return {
+            id,
+            name: id === null ? homeName() : placed.nameOf(id),
+            inReach: id === null || workDevices.inReach(id),
+            takesNewWork: id === null || placed.takesNewWork?.(id) !== false,
+            ...(load?.status === "fresh" ? { runs: load.runs } : {}),
+          };
+        }),
+    },
   });
   automationScheduler = scheduler;
   // Restored cards drew their project-files lines before the rules had names.

@@ -44,7 +44,7 @@ In order; the order IS the rule.
 | 1f | No decision card or declared wait on the captain holds the task, and its saved answer waits for the captain's Done (`answerReady`) or its crewmate declared its work finished while a card of its own is on the stack or put aside by the captain (`finishedCardUp`), unless this wake already went out for the task (`answerHeard`, read from the inbox once-name `answer-up`; INF-8358) | the captain's to end; the first mate reads what it found | wake, saying where the answer waits | `rule:answer-up` |
 | 1 | A **decision** card for the task, or a declared wait with any card about the task, where the card is on the stack or the captain put it aside (FI3-435), or a finished answer row 1f has already woken the first mate for (INF-731) | the captain's | no wake | `rule:captain-card` |
 | 1p | A card of the task was put off by the captain's Not until choice or by its author's reply on the captain's words, the task has not moved on its own since the click or the reply, and the report declares neither finished work nor follow-ups it filed (INF-3846, INF-13176, `docs/card-authoring.md` "Not until") | the captain's: the host raises the same card again when its awaited task closes, at its time, when its event arrives or on the captain's word; a close put-off whose awaited task nobody started falls through to row 2a; once the task moves on its own, its reports take the rows below as if nothing were put off | no wake | `rule:put-off` |
-| 1q | Every task its waits reach that only a start begins is work the captain stopped or a step only they can do (`waitsOnStopped`, INF-6853), and the report declares neither finished work, follow-ups it filed, an owed captain card, recovery findings nor an internal step's answer | the captain's: starting that work is theirs, and the Heartbeat's standing list names the wait | no wake | `rule:waits-stopped` |
+| 1q | Every task its waits reach that only a start begins is work the captain stopped or a step only they can do (`waitsOnStopped`, INF-6853), and the report declares neither finished work, follow-ups it filed, an owed captain card, recovery findings nor an internal step's answer | the captain's: starting that work is theirs, and the Heartbeat lists the work it waits for once it stands ("The standing list" below) | no wake | `rule:waits-stopped` |
 | 1a | The report declared its work finished: the captain has read its outcome and nothing is left (FI3-435) | the first mate's, which closes the task | wake | `rule:finished` |
 | 2 | The report filed follow-ups this turn | the first mate's | wake | `rule:filed-followups` |
 | 2a | The task waits on work nobody has started: a task its standing baseline wait names, or a blocker holding its close, that only a start begins (FI3-671) | the first mate's, which starts it, folds the fix in or asks | wake, naming that work | `rule:waits-unstarted` |
@@ -174,7 +174,7 @@ The idle ladder's turn ignores this witness.
 When every task the wait chain reaches that only a start begins is work the captain stopped or a step only they can do, whose own card asks them (`TaskStarts.startIsCaptains`; `docs/required-actions.md`, "A plan's steps"), it is theirs, so the task waits on them as for a put-off (`waitsOnStopped`, never also `waitsOnUnstarted`).
 A report sorts `waits-stopped` with no wake, unless it finished, filed follow-ups, owes the captain a card, left recovery findings or answered an internal step, and the ladder neither nudges, wakes nor raises its card unless that card is owed; its posture stays `dependency`, so its row still reads as waiting on that work.
 So a `blocks` link alone models a wait on work that waits for the captain's word, and the first mate needs no hold beside it: a hold is only for a time, an outside event or an app update.
-The Heartbeat's standing list names the wait instead ("The standing list" below), and the work's close resumes the task as for any wait.
+The Heartbeat lists it instead ("The standing list" below), and the work's close resumes the task as for any wait.
 A wait on stopped work beside other unstarted work is still `waitsOnUnstarted`: the rest is the first mate's to start.
 
 **A wait on work underway moves on its own** (FI3-250).
@@ -707,64 +707,15 @@ A part left last behind other stopped parts is not its parent's only open part, 
 
 ## The standing list
 
-INF-6664 piece 1: the waiting work that no wake reports to the first mate, read from typed facts the record already holds.
-INF-6853 adds every hold and every wait on work nobody has started, so the first mate can judge whether to check with the captain: a hold's reason is words no code reads, and a wait on work the captain stopped wakes no one ("A wait on work the captain stopped is the captain's turn" above).
-INF-7116 adds idle work nothing runs or watches: a leftover row in a task's inbox can make every watcher read idle work as moving, so no wake reports it.
-INF-12070 fix 2 adds approved changes that a newer batch formed without: a kept merge resting in the batch line is a moving witness, so INF-10838's change sat nine hours while three batches formed without it and no wake reported it.
-INF-12323 widens that row to approved work out of the line and the changes in line behind it: a kept merge stopped on its checks wakes no one on its own, so INF-11625's approval and five changes built on it sat out of two batches while no row listed them.
-INF-8221 part 1 adds the tasks assigned to the first mate, such as the after-merge steps a merge left to it, which no wake reports again once their filing or hand-off was named (the captain's "Keep it listed for the first mate, and on Heartbeat's list").
-The next-move check wakes no one about a part the captain stopped and asks the captain only once it is its parent's last open part ("The last part the captain stopped" above), and the first mate's context counts unstarted work per project without listing it, so a part parked half way through begun work stood with nobody reading it again.
-`standingWork(host, now)` (`src/core/orchestrator/standingWork.ts`) only reads; Heartbeat groups its underlying uncapped inventory with open requests into due handoffs (`docs/automation.md`, "The heartbeat").
-
-It has seven kinds of row, one per task: a task assigned to the first mate, then, in this order for a started task, the other six:
-
-- **A task assigned to the first mate** (`firstmate-task`): live work whose shape names the first mate as its doer (`docs/task-graph.md`, "A task assigned to the first mate"), until the first mate closes or drops it.
-  Its fields are its key and title, its goal between reader-data marks, whether a start handed it to the first mate yet (`handed`), for an after-merge step its origin's key (`after_merge_of`), and when it was filed as its since.
-  It is never counted as filed for later.
-
-- **A parked part** (`parked-part`): live work the captain stopped (`TaskStarts.stoppedByCaptain`) whose parent is begun: live, not a task that delivers an answer, and it or another part started building work, as the next-move check reads it (a part that delivers an answer, a dropped part and a part the captain stopped do not count).
-  Its fields are its key and title, its parent's key, since when it stood (its newest line that stopped or started it, `TaskStarts.latestStopAt`), its parent's other open parts, and whether every task it waits on has closed (`TaskGraph.waitingOn`).
-  Work the captain stopped under a task that delivers an answer is an idea for later and never a row, as in the next-move check.
-- **A change passed over** (`passed-over`): a started, idle task out of the backlog whose approved work its project's newest batch formed without (`BatchRecord.formed`, read through the project list), in one of two places:
-  - Its change waits in the project's batch line (`BatchRecord.line`), and its version joined the line before that batch formed (`BatchChange.admitted`), however long before that its approval came: a version repaired under its kept approval that joined after that batch formed has met no batch yet (INF-16005).
-    An entry saved before join times were kept is judged by its approval instead, the earliest it could have joined, so it may be listed though it joined later, but is never missed.
-    A member of that batch, open or among the finished batches, that came back to the line was carried by it, and is no row.
-    A change built on another task's approved version (`after`) waits in line with no note while that task's change is in the line or the open batch (`docs/forge.md`, "Batches of your own"), and is no row then, nor while a batch merged that task's change and its task has not closed yet (a receipt in `BatchRecord.receipts`); while that task has no change in either, no merged change and has not closed, no batch can carry it, so it is a row naming that task (`lineBehind`, `waits_behind`, with the changes in line between in `via`), and that task's own kept merge stop where it has one (`behind_merge_stopped_on`, `behind_stopped_at`, `behind_red_checks`), since that task may have no row of its own.
-    While that task's kept merge rests on checks still running clean (`keptMergeRests`), as after a rerun of a cancelled check, the change is no row: that task goes back in line on its own when they pass.
-    Its fields add when its version joined the line (`in_line_since`), absent for an entry saved before join times were kept.
-    It reads no witness, since the kept merge resting in that line (`mergeInLine`) is what kept the change off every other wake.
-  - Its kept approval stands on that project (`MergeAuthorization.target.repoId`, approved at `at`, before that batch formed), is one the batch takes by its own rule (`batchTakes`: its reviewed pull request, named on the approval or only by its number, joins batches, or it targets the task's own branch), and has no change in the line or the open batch, as when its kept merge stopped on its checks.
-    A kept merge resting on checks still running clean, as after an accepted repair, is no row: it goes back in line on its own when they pass (`keptMergeRests`), and a batch that forms after that rest ends lists it.
-    It reads no other witness, since a kept merge stopped on its checks wakes no one on its own.
-    Its fields add `out_of_line`, when it was approved (`approved_at`) and, where its kept merge stopped (`keptMergeStop`), the typed wait (`merge_stopped_on`), its version (`stopped_at`) and, for a checks stop, the names of the change's own checks the host's reading of that version found red (`red_checks`, between reader-data marks), never a crewmate's words.
-
-  A change an earlier batch merged is no row in either place, at its version in line or its kept approval's newest approved version: the project's record keeps that batch's receipt while the task is open (`BatchRecord.receipts`, `receiptAt`), and the kept merge's next run reads it and closes the task as merged (`standing`), so a batch that forms between that merge and that close did not pass it over.
-  Its fields are its key and title, its project's name and the batch's formation as its since, so each batch that forms without it reads new again and brings a beat.
-- **A held task** (`held`): a started task out of the backlog whose gate is the first mate's `at-time` hold, set more than a day before its time (`TaskTurns.holdSetAt` reads the newest status line that wrote a gate, which must be the first mate's with the gate's time), so a check-back or a short hold is no row.
-  Its fields are its key and title, when the hold was set as its since, the hold's time, its reason between reader-data marks, and whether an Automation event or an app update ends it sooner.
-- **A linked wait** (`linked-wait`): a started, idle task out of the backlog with no gate whose waits end only in work nobody has started (`IdleLadder.unstartedWaits`), work the captain stopped included, read through `CrewSupervisor.waits`; each wait's `stopped_by_captain` reads the same check as the idle ladder (`TaskStarts.startIsCaptains`), so a step only the captain can do is marked theirs too.
-  A wait on work underway beside them makes it no row: that work's close wakes the task.
-  Its fields are its key and title, its newest live `blocks` link's time as its since (or when it went idle, for a wait no link names), and each waited task's key, title and whether moving it is the captain's alone (`stopped_by_captain`, from `TaskStarts.startIsCaptains`): work they stopped, or a step only they can do, whose own card asks them.
-- **An open-ended wait** (`open-ended-wait`): a started, idle task out of the backlog with no gate, whose newest report declared a work wait with no `end` ("Self-resolving work waits" above), once the idle ladder has reached rung 3.
-  Until then the ladder's own nudge, wakes and stall card report it; the stall card's captain gate keeps it off the list while the card is up, so a row is the wait left standing after that card closes with no new turn.
-  Its fields are its key and title, the report's time and the wait's observation as its reason.
-  A turn that failed after that report ends the wait, as the idle ladder reads a declared wait.
-  A gate is a typed end: a hold has its time and may also end on an event or an app update, an allowance has its reset and a captain gate has its card, so a gated task is never this row; a long hold is a held row instead.
-- **An idle task** (`idle`): a started, idle task out of the backlog with no gate, idle for at least two hours (`IDLE_ROW_MS`, from `idleSince`), that is none of the rows above and that nothing runs, watches or ends.
-  It reads the idle ladder's witnesses (`IdleLadder.witnesses`) but never `deliverable`, the one a leftover inbox row can hold up: a job inside its bound, an open review, watched checks, a merge in line, a card or saved answer for the captain, a put-off that still holds the task (`putOff`, above), a wait on work underway, unstarted or stopped, a held account, a computer out of reach, a pending settle, or a work wait its newest report declared (unless a later turn failed) once the idle ladder has acted on this idle stay (its rung past 0) each make it no row; at rung 0 a declared wait has no owner, and the ladder may be the watcher misreading the task.
-  A request to the first mate, finished work with no card and a captain reply waiting on its crewmate leave it a row: each is a move nobody made.
-  Its fields are its key and title, with when it went idle as its since.
-
-In the standing list, unlike the grouped Heartbeat audit, rows marked new go first and the rest oldest first, at most 12 (`STANDING_ROW_CAP`), then the count of the rest, so a row the cap would cut still reaches the reader at each milestone.
-Everything else that waits is counted, never listed: open work on request that is no row, by how long since it was filed (under 3 days, 3 to 14, over 14), and saved plans not built (open work on request whose basis is a closed task that delivers an answer), with the oldest one's filing time.
-A saved plan is not also counted as filed for later.
-
-A row is new when it joins the list and again when its stay passes 1, 3 and 7 days, then every 7 days.
-The mark rides the inbox's once-names (`docs/inbox.md`, "Once per fact"): each row carries the name `standing:<since>:<days>` for its current milestone, about its task, and reads new until a delivery records that name; a heartbeat records each new row's name once its beat goes out (`InboxStore.recordOnce`).
-A parked part that had prerequisites, once every one has closed, carries `standing:<since>:<days>:prerequisites-closed`, so that close reads new again inside the same milestone.
-A new stay (a new `since`) starts over, and a task's close purges its names with its rows, so the list adds no store.
-
-`standingWorkText` renders the list in the first mate's context format (TOON), each title as the context serves it and each wait's reason between reader-data marks, with the one reminder after them.
+INF-6664 piece 1: the work that no wake reports to the first mate, read from typed facts the record already holds.
+A wake answers one event; a task can stand still with every watcher satisfied, such as behind a leftover inbox row, a hold whose reason ended, or a plan that ran out.
+So the list names no kind of wait:
+it is every begun,
+unfinished task whose standstill clock is due,
+each wait followed to its end (`docs/automation.md`,
+"The standstill clock"),
+and only the Heartbeat serves it.
+`standingInventory(host, now)` (`src/core/orchestrator/standingWork.ts`) only reads, through the idle ladder's witnesses (`IdleLadder.witnesses`, `unstartedWaits`, `underwayWaits`).
 
 ## What it writes
 

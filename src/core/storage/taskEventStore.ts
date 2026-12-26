@@ -1,3 +1,4 @@
+import { SETTLED_BY_REPLY_ACTION_ID } from "@shared/endedCard";
 import type { Parts } from "../turnParts";
 import type { AppDatabase } from "./db";
 import { feedGroups } from "./feedProjection";
@@ -1049,6 +1050,55 @@ export class TaskEventStore {
       `SELECT MAX(at) AS at FROM task_events WHERE task_id = ? AND kind = ${literal}`,
     ).get(taskId) as { at: number | null } | undefined;
     return row?.at ?? undefined;
+  }
+
+  /**
+   * The newest time of each kind the task holds among these, by the kind index alone: Heartbeat
+   * asks it of every begun task on a tick, and a report's or a check reading's data runs to
+   * hundreds of thousands of characters.
+   */
+  latestAtOfKinds(taskId: string, kinds: readonly TaskEventKind[]): Map<TaskEventKind, number> {
+    // Quoted literals for the reason `latestAt` gives.
+    const literals = kinds.map((kind) => `'${kind.replaceAll("'", "''")}'`).join(", ");
+    const rows = prepared(
+      this.db,
+      // i18n-exempt: SQL, never shown to a person
+      `SELECT kind, MAX(at) AS at FROM task_events ${indexedBy(this.db, "task_events_task_kind_at")}
+       WHERE task_id = ? AND kind IN (${literals}) GROUP BY kind`,
+    ).all(taskId) as { kind: TaskEventKind; at: number }[];
+    return new Map(rows.map((row) => [row.kind, row.at]));
+  }
+
+  /**
+   * The ends of the task's turns after `since`, newest first, with the one before them, which
+   * says when the oldest of them could have begun: read from the kind index alone.
+   */
+  turnEndsSince(taskId: string, since: number): { at: number; report: boolean }[] {
+    // i18n-exempt: SQL, never shown to a person
+    const kinds = "'report', 'failed', 'interrupted', 'dispatched'";
+    const index = indexedBy(this.db, "task_events_task_kind_at");
+    const rows = prepared(
+      this.db,
+      // i18n-exempt: SQL, never shown to a person
+      `SELECT at, kind FROM task_events ${index} WHERE task_id = ? AND kind IN (${kinds}) AND at > ?
+       UNION ALL
+       SELECT MAX(at) AS at, 'before' AS kind FROM task_events ${index}
+       WHERE task_id = ? AND kind IN (${kinds}) AND at <= ?
+       ORDER BY at DESC`,
+    ).all(taskId, since, taskId, since) as { at: number | null; kind: string }[];
+    return rows.flatMap(({ at, kind }) => (at === null ? [] : [{ at, report: kind === "report" }]));
+  }
+
+  /** The captain's newest answer to a card of the task, one they gave in words included. */
+  latestCardAnswer(taskId: string): TaskEvent | undefined {
+    const row = prepared(
+      this.db,
+      // i18n-exempt: SQL, never shown to a person
+      `SELECT * FROM task_events WHERE task_id = ? AND kind = 'card_resolved' AND (actor = 'captain'
+       OR CASE WHEN json_valid(data_json) THEN json_extract(data_json, '$.action') END = ?)
+       ORDER BY at DESC, id DESC LIMIT 1`,
+    ).get(taskId, SETTLED_BY_REPLY_ACTION_ID) as Row | undefined;
+    return row ? fromRow(row) : undefined;
   }
 
   /** The inbox rows the supervisor's own steers (the idle ladder's nudges) rode on a task. */

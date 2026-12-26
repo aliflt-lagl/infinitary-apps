@@ -865,7 +865,10 @@ When the moved look cannot be saved, `JoinedHome.look` still answers it at 40% a
 ## When a version joined the batch line
 
 A project's `repos.batch_json` keeps, on each change in its batch line, when that version joined the line (`BatchChange.admitted`, `docs/forge.md`, "Batches of your own"), beside the approval time that orders the line.
-An entry saved by an earlier build has none and is never given one: the standing list judges it by its approval time, as before, and names no time it joined (`docs/report-sort.md`, "A change passed over").
+An entry saved by an earlier build has none and is never given one:
+whether a batch formed without it is judged by its approval time,
+the earliest it could have joined (`batchPlaces`,
+`src/core/orchestrator/standingWork.ts`).
 An older build's schema strips the field on read, so a line it saves loses its join times and reads here as entries saved before them.
 No database migration or saved-data format revision is needed.
 

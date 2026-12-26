@@ -1747,5 +1747,5 @@ function sameGate(a: TaskGate | null, b: TaskGate | null): boolean {
 
 export type HeartbeatWaits = Pick<
   IdleLadder,
-  "unstartedWaits" | "underwayWaits" | "witnesses" | "declaredOutside"
+  "unstartedWaits" | "underwayWaits" | "witnesses" | "accountOf"
 >;

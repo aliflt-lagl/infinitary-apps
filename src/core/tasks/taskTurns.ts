@@ -36,6 +36,9 @@ const ESCALATED_TIER: Record<IntelligenceBucket, SaidPart> = {
   low: saidPart("recordEscalatedTierLow"),
 };
 
+/** The events that are a real step by themselves (docs/automation.md, "The standstill clock"). */
+const STEP_KINDS = ["dispatched", "pr_opened", "review", "landed", "merged"] as const;
+
 /** A report saved at its call that no counted report followed (`TaskTurns.keptReport`). */
 export type KeptReport = {
   eventId: number;
@@ -216,6 +219,21 @@ export class TaskTurns {
     if (!row) return undefined;
     const workWait = row.workWait === null ? undefined : declaredWorkWait(JSON.parse(row.workWait));
     return { at: row.at, ...(workWait ? { workWait } : {}) };
+  }
+
+  /** When the task last started, opened or landed a change, or had a review event, by kind. */
+  latestSteps(id: string): Map<string, number> {
+    return this.writer.events.latestAtOfKinds(id, STEP_KINDS);
+  }
+
+  /** The ends of its turns after a moment, newest first, and the one before them. */
+  turnEndsSince(id: string, since: number): { at: number; report: boolean }[] {
+    return this.writer.events.turnEndsSince(id, since);
+  }
+
+  /** The captain's newest answer to one of its cards. */
+  latestCardAnswer(id: string): { at: number; text: string } | undefined {
+    return this.writer.events.latestCardAnswer(id);
   }
 
   /**
