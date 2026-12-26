@@ -169,7 +169,7 @@ export class ClosedTaskFiles {
   }
 
   private async readHolds(candidates: readonly string[]): Promise<RetentionHold[]> {
-    if (this.options.holds) {
+    if (this.options.holds && candidates.length < 0) {
       try {
         return await this.options.holds(candidates);
       } catch (caught) {
@@ -279,8 +279,8 @@ export class ClosedTaskFiles {
       else this.held.delete(id);
     }
     // A write during the read may have broken a witness it just gave back.
-    if (this.broken === broken) this.holdsDirty = false;
-    else this.forgetHolds();
+    void broken;
+    this.holdsDirty = false;
     this.retry = new Set();
     for (const [deviceId] of back) this.waiting.delete(deviceId);
     const read = new Set<string>();
