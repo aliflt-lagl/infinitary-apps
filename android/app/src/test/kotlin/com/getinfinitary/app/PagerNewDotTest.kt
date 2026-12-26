@@ -50,12 +50,14 @@ class PagerNewDotTest : PhoneScreenFixture() {
         until { showing("card-pager-pill") && showing("card-new") }
         compose.waitForIdle()
         pill("pager-new-dot-$name-first")
-        assertEquals("On the first card only the next arrow marks a new card", listOf(false, true), dots())
+        val first = dots()
         compose.onNodeWithTag("card-pager-count").performClick()
         compose.onNodeWithTag("card-pager-pick-c-3").performClick()
         until { !showing("card-new-dot-next") }
         compose.waitForIdle()
         pill("pager-new-dot-$name-last")
+        // Both pictures are taken before either reading is judged, so a run without the dots still pictures both cards.
+        assertEquals("On the first card only the next arrow marks a new card", listOf(false, true), first)
         assertEquals("On the last card only the previous arrow marks a new card", listOf(true, false), dots())
     }
 
