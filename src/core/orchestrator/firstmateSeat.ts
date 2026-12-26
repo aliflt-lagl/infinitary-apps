@@ -776,7 +776,7 @@ export class FirstmateSeat {
     if (!flagship || this.localSeat) return;
     if (this.host.running() || this.session?.isStreaming()) return;
     const persisted = this.options.settings.getFirstmateAccount();
-    if (!persisted || persisted === (this.boundAccountId ?? from)) return;
+    if (!persisted || persisted === this.boundAccountId) return;
     if (!flagship.isEligible(persisted)) return;
     this.leaveRefusal();
     if (!this.session) {
