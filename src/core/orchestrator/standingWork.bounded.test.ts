@@ -31,8 +31,8 @@ const moving = (state: State) => state === "working" || state === "stepped";
 
 function worlds() {
   const all: { states: State[]; waits: Wait[] }[] = [];
+  // A task is a part of one task only, so no world makes one a part of both others.
   for (const a of STATES)
-    // A task is a part of one task only.
     for (const b of STATES)
       for (const c of STATES)
         for (const first of WAITS)
