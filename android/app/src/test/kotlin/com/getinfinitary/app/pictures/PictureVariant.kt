@@ -16,6 +16,7 @@ enum class PictureVariant(
     Light("light", COMPACT_WIDTH, COMPACT_HEIGHT),
     Dark("dark", COMPACT_WIDTH, COMPACT_HEIGHT, dark = true),
     Arabic("arabic", COMPACT_WIDTH, COMPACT_HEIGHT, locale = "ar"),
+    ArabicDark("arabic-dark", COMPACT_WIDTH, COMPACT_HEIGHT, dark = true, locale = "ar"),
     LargeText("font-200", COMPACT_WIDTH, COMPACT_HEIGHT, fontScale = 2f),
 
     // A tablet held sideways, Material's expanded width.
